@@ -1,0 +1,83 @@
+{
+  "id": "dec16-silver-2",
+  "order": 19,
+  "cpid": 667,
+  "contest": "USACO 2016 December Contest",
+  "division": "Silver",
+  "number": 2,
+  "title": "Cities and States",
+  "difficulty": "Normal",
+  "recommendedTag": "Day 12 Bonus — Silver-Bridge (Frequency Maps)",
+  "fileIo": {
+    "in": "citystate.in",
+    "out": "citystate.out"
+  },
+  "sourceUrl": "https://usaco.org/index.php?page=viewproblem2&cpid=667",
+  "resultsUrl": "https://usaco.org/index.php?page=dec16results",
+  "editorialUrl": "https://usaco.org/current/data/sol_citystate_silver_dec16.html",
+  "guideModule": "Introduction to Sets & Maps",
+  "guideUrl": "https://usaco.guide/bronze/intro-sets",
+  "credits": "Brian Dean",
+  "limits": {
+    "timeLimitCppMs": 2000,
+    "timeLimitPythonMs": 4000,
+    "timeLimitJavaMs": 4000,
+    "memoryLimitMb": 256
+  },
+  "tags": ["Maps & Dictionaries", "Frequency Counting", "Combinatorics", "Strings"],
+  "whyItMatters": "Silver-Bridge Frequency-Map Challenge: With N ≤ 200,000 cities, checking all O(N²) pairs times out immediately! Compressing each city into a 4-letter signature (city[:2] + state) turns pair matching into an O(1) HashMap / dict lookup for the swapped key (state + city[:2]) — while testing three classic Silver habits: skipping same-state cities (where city[:2] == state, like MIAMI, MI), avoiding unordered-pair double counting, and using 64-bit integers when up to 10¹⁰ pairs match.",
+  "statement": {
+    "paragraphs": [
+      "To keep his cows intellectually stimulated, Farmer John has placed a large map of the USA on the wall of his barn. Since the cows spend many hours in the barn staring at this map, they start to notice several curious patterns. For example, the cities of Flint, MI and Miami, FL share a very special relationship: the first two letters of \"Flint\" give the state code (\"FL\") for Miami, and the first two letters of \"Miami\" give the state code (\"MI\") for Flint.",
+      "Let us say that two cities are a \"special pair\" if they satisfy this property and come from different states. The cows are wondering how many special pairs of cities exist. Please help them solve this amusing geographical puzzle!"
+    ],
+    "inputFormat": [
+      "The first line of input contains N (1 ≤ N ≤ 200,000), the number of cities on the map.",
+      "The next N lines each contain two strings: the name of a city (a string of at least 2 and at most 10 uppercase letters), and its two-letter state code (a string of 2 uppercase letters). Note that the state code may be something like ZQ, which is not an actual USA state. Multiple cities with the same name can exist, but they will be in different states.",
+      "Note: Both legacy USACO file I/O (citystate.in / citystate.out) and standard I/O (stdin / stdout) are supported in this arena."
+    ],
+    "outputFormat": [
+      "Please output the number of special pairs of cities."
+    ],
+    "sampleInput": "6\nMIAMI FL\nDALLAS TX\nFLINT MI\nCLEMSON SC\nBOSTON MA\nORLANDO FL",
+    "sampleOutput": "1",
+    "sampleExplanation": [
+      {
+        "title": "Sample Analysis",
+        "detail": "MIAMI, FL has 2-letter prefix \"MI\" and state \"FL\" (signature \"MIFL\"), while FLINT, MI has 2-letter prefix \"FL\" and state \"MI\" (signature \"FLMI\"). Since their states differ (\"FL\" ≠ \"MI\") and \"MIFL\" swaps halves with \"FLMI\", (MIAMI FL, FLINT MI) is the unique special pair.",
+        "steps": "MIAMI FL → \"MIFL\"  ↔  FLINT MI → \"FLMI\"  (FL ≠ MI)  ⇒  1 special pair"
+      }
+    ]
+  },
+  "hints": [
+    {
+      "level": 1,
+      "title": "Compress Each City into a 4-Letter Signature",
+      "body": "With N ≤ 200,000, an O(N²) nested loop performs ~2 × 10¹⁰ comparisons and gets TLE. Notice that ONLY the first two letters P = city[:2] and the two-letter state code S ever matter! Encode each city as the 4-letter string P + S (e.g., MIAMI FL → \"MIFL\"). Its valid partners are precisely cities with the swapped 4-letter signature S + P (\"FLMI\")!"
+    },
+    {
+      "level": 2,
+      "title": "Critical Edge Case — Different States Only!",
+      "body": "Suppose the input has MIAMI, MI (or MILAN, MI). Here P = \"MI\" and S = \"MI\", so P + S == \"MIMI\" equals its own swapped key S + P == \"MIMI\"! Yet two cities with P == S are BOTH in state MI, violating 'come from different states' (and a city can never pair with itself). Simply ignore every city where city[:2] == state!"
+    },
+    {
+      "level": 3,
+      "title": "Single-Pass Counting & 64-Bit Overflow Check",
+      "body": "Maintain a frequency map freq. For each city with P != S, first add freq.get(S + P, 0) (the count of matching partners ALREADY seen) to your running total, then increment freq[P + S] += 1 — this counts every unordered pair {i, j} with i < j exactly once! (Alternatively, count all frequencies first, sum freq[P + S] * freq[S + P], and divide by 2.) Since 10⁵ cities of 'ABCD' paired with 10⁵ cities of 'CDAB' produce 10¹⁰ pairs, store the answer in a 64-bit integer (long long in C++, long in Java)!"
+    }
+  ],
+  "editorial": {
+    "summary": "Reduce every city to its 2-letter prefix P = city[:2] and state S. Skip cities with P == S since special pairs must come from different states. Maintain a frequency map of 4-letter keys P + S: as each valid city arrives, add freq[S + P] to a 64-bit counter and increment freq[P + S], counting every special pair in O(N) time without double-counting.",
+    "complexity": "Time: O(N)  |  Space: O(min(N, 26⁴))",
+    "solutions": {
+      "python": "import os\nimport sys\n\ndef solve():\n    if os.path.exists(\"citystate.in\"):\n        tokens = open(\"citystate.in\").read().split()\n    else:\n        tokens = sys.stdin.read().split()\n    if not tokens:\n        return\n    n = int(tokens[0])\n    freq = {}\n    ans = 0\n    idx = 1\n    for _ in range(n):\n        p = tokens[idx][:2]\n        s = tokens[idx + 1]\n        idx += 2\n        if p != s:\n            ans += freq.get(s + p, 0)\n            key = p + s\n            freq[key] = freq.get(key, 0) + 1\n    if os.path.exists(\"citystate.in\"):\n        with open(\"citystate.out\", \"w\") as f:\n            f.write(f\"{ans}\\n\")\n    else:\n        print(ans)\n\nif __name__ == \"__main__\":\n    solve()\n",
+      "cpp": "#include <cstdio>\n#include <iostream>\n#include <string>\n#include <unordered_map>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    if (FILE* f = fopen(\"citystate.in\", \"r\")) {\n        fclose(f);\n        freopen(\"citystate.in\", \"r\", stdin);\n        freopen(\"citystate.out\", \"w\", stdout);\n    }\n\n    int n;\n    if (!(cin >> n)) return 0;\n\n    unordered_map<string, long long> freq;\n    freq.reserve(65536);\n    long long ans = 0;\n\n    for (int i = 0; i < n; i++) {\n        string city, state;\n        cin >> city >> state;\n        string pref = city.substr(0, 2);\n        if (pref != state) {\n            auto it = freq.find(state + pref);\n            if (it != freq.end()) ans += it->second;\n            freq[pref + state]++;\n        }\n    }\n\n    cout << ans << '\\n';\n    return 0;\n}\n",
+      "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        File inFile = new File(\"citystate.in\");\n        BufferedReader br = inFile.exists()\n            ? new BufferedReader(new FileReader(inFile))\n            : new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        int n = Integer.parseInt(first.trim());\n\n        Map<String, Long> freq = new HashMap<>(65536);\n        long ans = 0;\n\n        for (int i = 0; i < n; i++) {\n            StringTokenizer st = new StringTokenizer(br.readLine());\n            String pref = st.nextToken().substring(0, 2);\n            String state = st.nextToken();\n            if (!pref.equals(state)) {\n                ans += freq.getOrDefault(state + pref, 0L);\n                String key = pref + state;\n                freq.put(key, freq.getOrDefault(key, 0L) + 1L);\n            }\n        }\n\n        if (inFile.exists()) {\n            try (PrintWriter pw = new PrintWriter(new FileWriter(\"citystate.out\"))) {\n                pw.println(ans);\n            }\n        } else {\n            System.out.println(ans);\n        }\n    }\n}\n"
+    }
+  },
+  "starterCode": {
+    "python": "import sys\n\ndef solve():\n    # Tip: Both stdin/stdout and citystate.in / citystate.out are supported!\n    tokens = sys.stdin.read().split()\n    if not tokens:\n        return\n    n = int(tokens[0])\n    \n    # Count special pairs in O(N) using a 4-letter frequency dict (skip city[:2] == state!)\n    ans = 0\n    print(ans)\n\nif __name__ == \"__main__\":\n    solve()\n",
+    "cpp": "#include <iostream>\n#include <string>\n#include <unordered_map>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // Tip: Both cin/cout and citystate.in / citystate.out are supported!\n    int n;\n    if (!(cin >> n)) return 0;\n    for (int i = 0; i < n; i++) {\n        string city, state;\n        cin >> city >> state;\n    }\n    \n    // Count special pairs in O(N) using a frequency map (use long long & skip city[:2] == state!)\n    long long ans = 0;\n    cout << ans << '\\n';\n    return 0;\n}\n",
+    "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // Tip: Both System.in/out and citystate.in / citystate.out are supported!\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        int n = Integer.parseInt(first.trim());\n        for (int i = 0; i < n; i++) {\n            StringTokenizer st = new StringTokenizer(br.readLine());\n            String city = st.nextToken();\n            String state = st.nextToken();\n        }\n        \n        // Count special pairs in O(N) using a HashMap (use long & skip city[:2].equals(state)!)\n        long ans = 0;\n        System.out.println(ans);\n    }\n}\n"
+  }
+}

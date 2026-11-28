@@ -1,0 +1,86 @@
+{
+  "id": "feb21-bronze-1",
+  "order": 18,
+  "cpid": 1107,
+  "contest": "USACO 2021 February Contest",
+  "division": "Bronze",
+  "number": 1,
+  "title": "Year of the Cow",
+  "difficulty": "Normal",
+  "recommendedTag": "Day 12 — Maps & Modular Arithmetic",
+  "sourceUrl": "https://usaco.org/index.php?page=viewproblem2&cpid=1107",
+  "resultsUrl": "https://usaco.org/index.php?page=feb21results",
+  "editorialUrl": "https://usaco.org/current/data/sol_prob1_bronze_feb21.html",
+  "guideModule": "Introduction to Sets & Maps",
+  "guideUrl": "https://usaco.guide/bronze/intro-sets",
+  "credits": "Brian Dean",
+  "limits": {
+    "timeLimitCppMs": 2000,
+    "timeLimitPythonMs": 4000,
+    "timeLimitJavaMs": 4000,
+    "memoryLimitMb": 256
+  },
+  "tags": ["Maps & Dictionaries", "Modular Arithmetic", "Simulation"],
+  "whyItMatters": "Year of the Cow revisits the Introduction to Sets & Maps module by tracking each cow's birth year relative to Bessie (year 0 = Ox) in a HashMap / dict. Along the way, it tests two classic competitive programming traps: (1) negative modulo in C++ and Java where (-3) % 12 == -3 instead of +9 (use ((x % 12) + 12) % 12 or Math.floorMod(x, 12)), and (2) the same-animal off-by-12 pitfall where 'strictly previous / strictly next' means a step in {1..12}, never 0!",
+  "statement": {
+    "paragraphs": [
+      "Farmer John's cows are excited to learn that Chinese New Year was recently celebrated, ushering in the year of the Ox, always a bovine favorite.",
+      "As we know, the zodiac animals for Chinese calendar years follow a 12-year cycle: Ox, Tiger, Rabbit, Dragon, Snake, Horse, Goat, Monkey, Rooster, Dog, Pig, Rat, and then Ox again.",
+      "Bessie the cow is proud to say she was born in a year of the Ox, many years ago. Her friend Elsie wants to know how many years apart from Bessie she was born, and hopes you can help her deduce this by looking at relationships between the birth years of several cows on the farm."
+    ],
+    "inputFormat": [
+      "The first line of input contains an integer N (1 ≤ N ≤ 100).",
+      "Each of the next N lines contains an 8-word phrase specifying the relationship between the birth years of two cows, of the form: \"Mildred born in previous Dragon year from Bessie\" or \"Mildred born in next Dragon year from Bessie\".",
+      "The last word is the name of a cow on the farm, which is either \"Bessie\" or a cow that has already been mentioned in a previous line of input. The first word is the name of a cow on the farm who is not \"Bessie\" and who has not yet been mentioned in the input (all cow names have at most 10 characters in a..z or A..Z).",
+      "The 5th word is one of the 12 zodiac animals above, and the 4th word is either \"previous\" or \"next\". For example, if the phrase is \"Mildred born in previous Dragon year from Bessie\", then Mildred's year of birth was the Dragon year closest to and strictly before (not equal to) Bessie's birth year."
+    ],
+    "outputFormat": [
+      "Please output the number of years by which Bessie and Elsie's birth years differ. It is guaranteed that this number can be determined by the input given."
+    ],
+    "sampleInput": "4\nMildred born in previous Dragon year from Bessie\nGretta born in previous Monkey year from Mildred\nElsie born in next Ox year from Gretta\nPaulina born in next Dog year from Bessie",
+    "sampleOutput": "12",
+    "sampleExplanation": [
+      {
+        "title": "Relative Offset Walkthrough",
+        "detail": "Anchor Bessie at year 0 (Ox = 0). Mildred was born in the previous Dragon (3) year before 0, which is −9. Gretta was born in the previous Monkey (7) year before −9, which is −17. Elsie was born in the next Ox (0) year after −17, which is −12. Paulina was born in the next Dog (9) year after 0, which is +9. Thus Elsie and Bessie differ by |0 − (−12)| = 12 years.",
+        "steps": "Bessie: 0 (Ox)  →  Mildred: −9 (Dragon)  →  Gretta: −17 (Monkey)  →  Elsie: −12 (Ox)  ⇒  |−12 − 0| = 12"
+      }
+    ]
+  },
+  "hints": [
+    {
+      "level": 1,
+      "title": "Anchor Bessie at Year 0 in a HashMap / Dict",
+      "body": "Map the 12 zodiac animals [\"Ox\", \"Tiger\", \"Rabbit\", \"Dragon\", \"Snake\", \"Horse\", \"Goat\", \"Monkey\", \"Rooster\", \"Dog\", \"Pig\", \"Rat\"] to indices 0..11, and store each cow's birth year relative to Bessie in a map with birth[\"Bessie\"] = 0. Because every 8-word sentence references an already-known cow at the end (word 8), you can resolve each new cow's relative year in a single pass!"
+    },
+    {
+      "level": 2,
+      "title": "Avoid the Same-Animal Off-by-12 Pitfall!",
+      "body": "Read the definition carefully: 'previous' means STRICTLY before (not equal to), and 'next' means STRICTLY after! So if cow B was born in an Ox year and cow A was born in the 'next Ox year from B', cow A is 12 years younger (+12), NOT 0 years apart! Every step delta must be in {1, 2, …, 12}."
+    },
+    {
+      "level": 3,
+      "title": "Negative Modulo Trap in C++ & Java",
+      "body": "When birth years go negative (like Mildred at −9), Python's (-9) % 12 evaluates to +3 (Dragon), whereas C++ and Java evaluate (-9) % 12 to -9! Always normalize remainders into 0..11 via ((x % 12) + 12) % 12 in C++ or Math.floorMod(x, 12) in Java. Then for 'next', delta = (target - curMod + 12) % 12 (with 0 → 12), and for 'previous', delta = (curMod - target + 12) % 12 (with 0 → 12)."
+    },
+    {
+      "level": 4,
+      "title": "Take the Absolute Difference at the End",
+      "body": "Elsie may end up born either before Bessie (negative relative year) or after Bessie (positive relative year). Output abs(birth[\"Elsie\"] - birth[\"Bessie\"]), i.e., abs(birth[\"Elsie\"])."
+    }
+  ],
+  "editorial": {
+    "summary": "Map the 12 zodiac animals ('Ox' through 'Rat') to 0..11 and anchor birth['Bessie'] = 0. For each phrase 'A born in <dir> <animal> year from B', compute B's zodiac index via floor-modulo 12, find the strictly positive offset delta in 1..12 to reach <animal> in direction <dir>, set birth[A] = birth[B] ± delta, and finally output |birth['Elsie']|.",
+    "complexity": "Time: O(N)  |  Space: O(N)",
+    "solutions": {
+      "python": "import sys\n\nZODIAC = [\n    \"Ox\", \"Tiger\", \"Rabbit\", \"Dragon\", \"Snake\", \"Horse\",\n    \"Goat\", \"Monkey\", \"Rooster\", \"Dog\", \"Pig\", \"Rat\",\n]\nANIMAL_IDX = {name: i for i, name in enumerate(ZODIAC)}\n\ndef solve():\n    lines = sys.stdin.read().strip().splitlines()\n    if not lines:\n        return\n    n = int(lines[0].strip())\n    birth = {\"Bessie\": 0}\n    for i in range(1, n + 1):\n        words = lines[i].split()\n        cow_a, relation, animal, cow_b = words[0], words[3], words[4], words[7]\n        cur_mod = birth[cow_b] % 12\n        target = ANIMAL_IDX[animal]\n        if relation == \"next\":\n            delta = (target - cur_mod) % 12\n            if delta == 0:\n                delta = 12\n            birth[cow_a] = birth[cow_b] + delta\n        else:\n            delta = (cur_mod - target) % 12\n            if delta == 0:\n                delta = 12\n            birth[cow_a] = birth[cow_b] - delta\n    print(abs(birth[\"Elsie\"]))\n\nif __name__ == \"__main__\":\n    solve()\n",
+      "cpp": "#include <cmath>\n#include <iostream>\n#include <string>\n#include <unordered_map>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    const string zodiac[12] = {\n        \"Ox\", \"Tiger\", \"Rabbit\", \"Dragon\", \"Snake\", \"Horse\",\n        \"Goat\", \"Monkey\", \"Rooster\", \"Dog\", \"Pig\", \"Rat\"\n    };\n    unordered_map<string, int> animalIdx;\n    for (int i = 0; i < 12; i++) animalIdx[zodiac[i]] = i;\n\n    int n;\n    if (!(cin >> n)) return 0;\n\n    unordered_map<string, int> birth;\n    birth[\"Bessie\"] = 0;\n\n    for (int i = 0; i < n; i++) {\n        string cowA, born, inWord, relation, animal, yearWord, fromWord, cowB;\n        cin >> cowA >> born >> inWord >> relation >> animal >> yearWord >> fromWord >> cowB;\n        int curMod = ((birth[cowB] % 12) + 12) % 12;\n        int target = animalIdx[animal];\n        if (relation == \"next\") {\n            int delta = (target - curMod + 12) % 12;\n            if (delta == 0) delta = 12;\n            birth[cowA] = birth[cowB] + delta;\n        } else {\n            int delta = (curMod - target + 12) % 12;\n            if (delta == 0) delta = 12;\n            birth[cowA] = birth[cowB] - delta;\n        }\n    }\n\n    cout << abs(birth[\"Elsie\"]) << '\\n';\n    return 0;\n}\n",
+      "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    private static final String[] ZODIAC = {\n        \"Ox\", \"Tiger\", \"Rabbit\", \"Dragon\", \"Snake\", \"Horse\",\n        \"Goat\", \"Monkey\", \"Rooster\", \"Dog\", \"Pig\", \"Rat\"\n    };\n\n    public static void main(String[] args) throws Exception {\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        int n = Integer.parseInt(first.trim());\n\n        Map<String, Integer> animalIdx = new HashMap<>();\n        for (int i = 0; i < 12; i++) animalIdx.put(ZODIAC[i], i);\n\n        Map<String, Integer> birth = new HashMap<>();\n        birth.put(\"Bessie\", 0);\n\n        for (int i = 0; i < n; i++) {\n            String[] w = br.readLine().trim().split(\"\\\\s+\");\n            String cowA = w[0], relation = w[3], animal = w[4], cowB = w[7];\n            int curMod = Math.floorMod(birth.get(cowB), 12);\n            int target = animalIdx.get(animal);\n            if (relation.equals(\"next\")) {\n                int delta = (target - curMod + 12) % 12;\n                if (delta == 0) delta = 12;\n                birth.put(cowA, birth.get(cowB) + delta);\n            } else {\n                int delta = (curMod - target + 12) % 12;\n                if (delta == 0) delta = 12;\n                birth.put(cowA, birth.get(cowB) - delta);\n            }\n        }\n\n        System.out.println(Math.abs(birth.get(\"Elsie\")));\n    }\n}\n"
+    }
+  },
+  "starterCode": {
+    "python": "import sys\n\nZODIAC = [\n    \"Ox\", \"Tiger\", \"Rabbit\", \"Dragon\", \"Snake\", \"Horse\",\n    \"Goat\", \"Monkey\", \"Rooster\", \"Dog\", \"Pig\", \"Rat\",\n]\n\ndef solve():\n    lines = sys.stdin.read().strip().splitlines()\n    if not lines:\n        return\n    n = int(lines[0].strip())\n    birth = {\"Bessie\": 0}\n    \n    for i in range(1, n + 1):\n        words = lines[i].split()\n        cow_a, relation, animal, cow_b = words[0], words[3], words[4], words[7]\n        # Track cow_a's birth year relative to Bessie (watch out for same-animal = 12!)\n        \n    print(0)\n\nif __name__ == \"__main__\":\n    solve()\n",
+    "cpp": "#include <cmath>\n#include <iostream>\n#include <string>\n#include <unordered_map>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    const string zodiac[12] = {\n        \"Ox\", \"Tiger\", \"Rabbit\", \"Dragon\", \"Snake\", \"Horse\",\n        \"Goat\", \"Monkey\", \"Rooster\", \"Dog\", \"Pig\", \"Rat\"\n    };\n\n    int n;\n    if (!(cin >> n)) return 0;\n    unordered_map<string, int> birth;\n    birth[\"Bessie\"] = 0;\n\n    for (int i = 0; i < n; i++) {\n        string cowA, born, inWord, relation, animal, yearWord, fromWord, cowB;\n        cin >> cowA >> born >> inWord >> relation >> animal >> yearWord >> fromWord >> cowB;\n        // Compute birth[cowA] relative to birth[cowB] (watch negative % 12 and delta == 0 -> 12!)\n    }\n\n    cout << 0 << '\\n';\n    return 0;\n}\n",
+    "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    static final String[] ZODIAC = {\n        \"Ox\", \"Tiger\", \"Rabbit\", \"Dragon\", \"Snake\", \"Horse\",\n        \"Goat\", \"Monkey\", \"Rooster\", \"Dog\", \"Pig\", \"Rat\"\n    };\n\n    public static void main(String[] args) throws Exception {\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        int n = Integer.parseInt(first.trim());\n\n        Map<String, Integer> birth = new HashMap<>();\n        birth.put(\"Bessie\", 0);\n\n        for (int i = 0; i < n; i++) {\n            String[] w = br.readLine().trim().split(\"\\\\s+\");\n            String cowA = w[0], relation = w[3], animal = w[4], cowB = w[7];\n            // Use Math.floorMod(..., 12) and handle same-animal delta == 12!\n        }\n\n        System.out.println(0);\n    }\n}\n"
+  }
+}
