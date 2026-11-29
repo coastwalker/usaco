@@ -1,0 +1,84 @@
+{
+  "id": "open19-bronze-2",
+  "order": 21,
+  "cpid": 940,
+  "contest": "USACO 2019 US Open Contest",
+  "division": "Bronze",
+  "number": 2,
+  "title": "Milk Factory",
+  "difficulty": "Normal",
+  "recommendedTag": "Day 14 — Directed Graphs, Reachability & Tree Sinks",
+  "fileIo": {
+    "in": "factory.in",
+    "out": "factory.out"
+  },
+  "sourceUrl": "https://usaco.org/index.php?page=viewproblem2&cpid=940",
+  "resultsUrl": "https://usaco.org/index.php?page=open19results",
+  "editorialUrl": "https://usaco.org/current/data/sol_factory_bronze_open19.html",
+  "guideModule": "Introduction to Graphs",
+  "guideUrl": "https://usaco.guide/bronze/intro-graphs",
+  "credits": "Dhruv Rohatgi",
+  "limits": {
+    "timeLimitCppMs": 2000,
+    "timeLimitPythonMs": 4000,
+    "timeLimitJavaMs": 4000,
+    "memoryLimitMb": 256
+  },
+  "tags": ["Directed Graphs", "Trees", "DFS / BFS", "Out-Degree"],
+  "whyItMatters": "In our second pass through Introduction to Graphs & Trees, Milk Factory transitions from undirected graph coloring (Day 7: The Great Revegetation) to directed graphs and trees. It teaches both general directed-graph reachability (running DFS/BFS on a reversed graph) and a classic O(N) tree invariant (counting out-degrees to detect a unique sink).",
+  "statement": {
+    "paragraphs": [
+      "Farmer John's milk processing facility contains N stations numbered 1 through N (1 ≤ N ≤ 100), linked by N − 1 walkways so that ignoring edge directions, the entire network is connected as a single tree.",
+      "Each walkway has been fitted with a one-way conveyor belt that transports milk strictly from station aᵢ to station bᵢ (travel in the opposite direction along that belt is impossible).",
+      "Determine whether there exists a universal destination station i that can be reached starting from EVERY other station (possibly passing through intermediate stations along directed belts). Output the smallest such station index i, or −1 if none exists."
+    ],
+    "inputFormat": [
+      "Line 1 contains a single integer N (1 ≤ N ≤ 100).",
+      "Each of the next N − 1 lines contains two distinct integers aᵢ and bᵢ (1 ≤ aᵢ, bᵢ ≤ N), representing a one-way belt directed from aᵢ → bᵢ.",
+      "Note: Both legacy USACO file I/O (factory.in / factory.out) and standard I/O (stdin / stdout) are supported in this arena."
+    ],
+    "outputFormat": [
+      "Print the minimum station index i reachable from all stations 1 … N, or −1 if no such station exists."
+    ],
+    "sampleInput": "3\n1 2\n3 2",
+    "sampleOutput": "2",
+    "sampleExplanation": [
+      {
+        "title": "Sample Walkthrough",
+        "detail": "Station 1 has a belt 1 → 2 and station 3 has a belt 3 → 2, so both stations 1 and 3 reach station 2 directly (and station 2 is uniquely the only sink with out-degree 0).",
+        "steps": "1 → 2  ← 3  |  outDegree = [1, 0, 1]  ⇒  unique sink = station 2"
+      }
+    ]
+  },
+  "hints": [
+    {
+      "level": 1,
+      "title": "General Directed Graph Approach (DFS / BFS in O(N²))",
+      "body": "With N ≤ 100, you can model the factory directly as a directed graph! Either (A) reverse every belt into bᵢ → aᵢ and run DFS/BFS from each candidate i = 1..N (returning the first i that visits all N stations), or (B) run forward DFS/BFS from every start node s = 1..N and increment reachCount[v] for each visited node v, returning the smallest i with reachCount[i] == N."
+    },
+    {
+      "level": 2,
+      "title": "The O(N) Tree Out-Degree Invariant",
+      "body": "Because there are N nodes and N − 1 connected edges, the underlying network is an acyclic tree! Any station u with outDegree[u] ≥ 1 can NEVER be reached once you step out of u (since there are no cycles to return), so only a sink (outDegree == 0) can be universal. If two or more sinks exist, neither reaches the other (answer = −1). If EXACTLY ONE station i has outDegree[i] == 0, every path following outgoing edges must terminate at that unique sink i!"
+    },
+    {
+      "level": 3,
+      "title": "Implementation & File I/O Tips",
+      "body": "Try coding BOTH the 10-line O(N) out-degree check and the O(N²) reversed-graph DFS — in Silver, general directed graphs contain cycles where out-degree alone isn't sufficient! Also remember that on usaco.org (2019 contest), input/output uses factory.in and factory.out."
+    }
+  ],
+  "editorial": {
+    "summary": "On an N-node directed tree (N − 1 edges, acyclic), a universal destination exists if and only if there is a unique sink with out-degree 0: any node with an outgoing edge cannot be reached from across that edge, while a unique sink is inevitably reached by walking forward from every node. Count out-degrees in O(N) time (or run reversed-graph DFS in O(N²)).",
+    "complexity": "Time: O(N) (out-degree) or O(N²) (DFS)  |  Space: O(N)",
+    "solutions": {
+      "python": "import os\nimport sys\n\ndef solve():\n    if os.path.exists(\"factory.in\"):\n        data = list(map(int, open(\"factory.in\").read().split()))\n    else:\n        data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    n = data[0]\n    out_deg = [0] * (n + 1)\n    idx = 1\n    for _ in range(n - 1):\n        a, b = data[idx], data[idx + 1]\n        idx += 2\n        out_deg[a] += 1\n    sinks = [i for i in range(1, n + 1) if out_deg[i] == 0]\n    ans = sinks[0] if len(sinks) == 1 else -1\n    if os.path.exists(\"factory.in\"):\n        with open(\"factory.out\", \"w\") as f:\n            f.write(f\"{ans}\\n\")\n    else:\n        print(ans)\n\nif __name__ == \"__main__\":\n    solve()\n",
+      "cpp": "#include <cstdio>\n#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    if (FILE* f = fopen(\"factory.in\", \"r\")) {\n        fclose(f);\n        freopen(\"factory.in\", \"r\", stdin);\n        freopen(\"factory.out\", \"w\", stdout);\n    }\n    int n;\n    if (!(cin >> n)) return 0;\n    vector<int> outDeg(n + 1, 0);\n    for (int i = 0; i < n - 1; i++) {\n        int a, b;\n        cin >> a >> b;\n        outDeg[a]++;\n    }\n    int sink = -1;\n    for (int i = 1; i <= n; i++) {\n        if (outDeg[i] == 0) {\n            if (sink != -1) {\n                sink = -1;\n                break;\n            }\n            sink = i;\n        }\n    }\n    cout << sink << '\\n';\n    return 0;\n}\n",
+      "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        File inFile = new File(\"factory.in\");\n        BufferedReader br = inFile.exists()\n            ? new BufferedReader(new FileReader(inFile))\n            : new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        int n = Integer.parseInt(first.trim());\n        int[] outDeg = new int[n + 1];\n        for (int i = 0; i < n - 1; i++) {\n            StringTokenizer st = new StringTokenizer(br.readLine());\n            int a = Integer.parseInt(st.nextToken());\n            int b = Integer.parseInt(st.nextToken());\n            outDeg[a]++;\n        }\n        int sink = -1;\n        for (int i = 1; i <= n; i++) {\n            if (outDeg[i] == 0) {\n                if (sink != -1) {\n                    sink = -1;\n                    break;\n                }\n                sink = i;\n            }\n        }\n        if (inFile.exists()) {\n            try (PrintWriter pw = new PrintWriter(new FileWriter(\"factory.out\"))) {\n                pw.println(sink);\n            }\n        } else {\n            System.out.println(sink);\n        }\n    }\n}\n"
+    }
+  },
+  "starterCode": {
+    "python": "import sys\n\ndef solve():\n    # Tip: Both stdin/stdout and factory.in / factory.out are supported!\n    data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    n = data[0]\n    edges = []\n    for i in range(n - 1):\n        edges.append((data[1 + 2 * i], data[2 + 2 * i]))\n    \n    # Find the smallest universal destination station (or -1)\n    print(-1)\n\nif __name__ == \"__main__\":\n    solve()\n",
+    "cpp": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // Tip: Both cin/cout and factory.in / factory.out are supported!\n    int n;\n    if (!(cin >> n)) return 0;\n    for (int i = 0; i < n - 1; i++) {\n        int a, b;\n        cin >> a >> b;\n    }\n    \n    // Find the smallest universal destination station (or -1)\n    cout << -1 << '\\n';\n    return 0;\n}\n",
+    "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // Tip: Both System.in/out and factory.in / factory.out are supported!\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        int n = Integer.parseInt(first.trim());\n        for (int i = 0; i < n - 1; i++) {\n            StringTokenizer st = new StringTokenizer(br.readLine());\n            int a = Integer.parseInt(st.nextToken());\n            int b = Integer.parseInt(st.nextToken());\n        }\n        \n        // Find the smallest universal destination station (or -1)\n        System.out.println(-1);\n    }\n}\n"
+  }
+}
