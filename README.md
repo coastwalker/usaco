@@ -2,7 +2,7 @@
 
 A LeetCode & USACO-style online competitive programming practice web app built for USACO preparation.
 
-## Included Official USACO Practice Set (19 Problems · 214 Test Cases)
+## Included Official USACO Practice Set (20 Problems · 224 Test Cases)
 
 1. **Sleeping in Class** — 2022 Feb Bronze, Problem 1 ([cpid=1203](https://usaco.org/index.php?page=viewproblem2&cpid=1203)) · *Basic Complete Search* · 11 tests + interactive visualizer
 2. **Cow College** — 2022 Dec Bronze, Problem 1 ([cpid=1251](https://usaco.org/index.php?page=viewproblem2&cpid=1251)) · *Introduction to Sorting* · 12 tests
@@ -23,6 +23,7 @@ A LeetCode & USACO-style online competitive programming practice web app built f
 17. **Stuck in a Rut** — 2020 Dec Silver, Problem 3 ([cpid=1064](https://usaco.org/index.php?page=viewproblem2&cpid=1064)) · *Simulation (Event Sorting)* · 10 tests
 18. **Year of the Cow** — 2021 Feb Bronze, Problem 1 ([cpid=1107](https://usaco.org/index.php?page=viewproblem2&cpid=1107)) · *Introduction to Sets & Maps* · 10 tests
 19. **Cities and States** — 2016 Dec Silver, Problem 2 ([cpid=667](https://usaco.org/index.php?page=viewproblem2&cpid=667)) · *Introduction to Sets & Maps (Frequency Maps)* · 10 tests
+20. **Out of Place** — 2018 Jan Bronze, Problem 3 ([cpid=785](https://usaco.org/index.php?page=viewproblem2&cpid=785)) · *Introduction to Greedy Algorithms* · 10 tests
 
 ## Features
 

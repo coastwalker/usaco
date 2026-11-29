@@ -1,0 +1,84 @@
+{
+  "id": "jan18-bronze-3",
+  "order": 20,
+  "cpid": 785,
+  "contest": "USACO 2018 January Contest",
+  "division": "Bronze",
+  "number": 3,
+  "title": "Out of Place",
+  "difficulty": "Normal",
+  "recommendedTag": "Day 13 — Greedy Swaps & Sorted-Diff Casework",
+  "fileIo": {
+    "in": "outofplace.in",
+    "out": "outofplace.out"
+  },
+  "sourceUrl": "https://usaco.org/index.php?page=viewproblem2&cpid=785",
+  "resultsUrl": "https://usaco.org/index.php?page=jan18results",
+  "editorialUrl": "https://usaco.org/current/data/sol_outofplace_bronze_jan18.html",
+  "guideModule": "Introduction to Greedy Algorithms",
+  "guideUrl": "https://usaco.guide/bronze/intro-greedy",
+  "credits": "Brian Dean",
+  "limits": {
+    "timeLimitCppMs": 2000,
+    "timeLimitPythonMs": 4000,
+    "timeLimitJavaMs": 4000,
+    "memoryLimitMb": 256
+  },
+  "tags": ["Greedy", "Sorting", "Invariants", "Casework"],
+  "whyItMatters": "In our second pass through Casework & Greedy Algorithms, Out of Place demonstrates how a careful invariant can turn a seemingly messy simulation (finding Bessie, deciding which direction she moved, and handling duplicate heights) into a crisp 5-line O(N log N) algorithm.",
+  "statement": {
+    "paragraphs": [
+      "Feeling ambitious, Farmer John plans to attempt something that never seems to go quite right: he wants to take a photograph of his entire herd of cows.",
+      "To make the photograph look nice, he wants the cows to line up in a single row from shortest to tallest. Unfortunately, right after he has the cows line up this way, Bessie the cow, always the troublemaker, steps out of line and re-inserts herself at some other location in the lineup!",
+      "Farmer John would like to swap pairs of cows so the entire herd is again lined up properly. Please help him determine the minimum number of swaps he needs to make between pairs of cows in order to achieve this goal."
+    ],
+    "inputFormat": [
+      "The first line of input contains N (2 ≤ N ≤ 100).",
+      "The next N lines describe the heights of the cows as they are lined up after Bessie makes her move. Each cow height is an integer in the range 1 … 1,000,000. Cows may have the same height.",
+      "Note: Both legacy USACO file I/O (outofplace.in / outofplace.out) and standard I/O (stdin / stdout) are supported in this arena."
+    ],
+    "outputFormat": [
+      "Please output the minimum number of times Farmer John needs to swap pairs of cows in order to achieve a proper ordering. Swaps do not necessarily need to involve adjacent cows in the ordering."
+    ],
+    "sampleInput": "6\n2\n4\n7\n7\n9\n3",
+    "sampleOutput": "3",
+    "sampleExplanation": [
+      {
+        "title": "Sample Walkthrough (Arbitrary Swaps Across Duplicates)",
+        "detail": "Bessie is the cow of height 3. Notice FJ skips directly across the duplicate 7s in a single swap! Comparing heights = [2, 4, 7, 7, 9, 3] against sorted = [2, 3, 4, 7, 7, 9] shows k = 4 mismatched positions (indices 1, 2, 4, 5), giving k − 1 = 3 swaps:",
+        "steps": "[2, 4, 7, 7, 9, 3]  →  [2, 4, 7, 7, 3, 9]  →  [2, 4, 3, 7, 7, 9]  →  [2, 3, 4, 7, 7, 9]"
+      }
+    ]
+  },
+  "hints": [
+    {
+      "level": 1,
+      "title": "Why Adjacent-Only vs. Arbitrary Swaps Matter",
+      "body": "Notice the problem allows swapping ANY two cows in one step, not just adjacent cows. Suppose Bessie moved k positions to the right past cows of distinct heights. Instead of swapping Bessie step-by-step past every cow, what if there are duplicate heights? You NEVER need to swap Bessie past a cow whose height is already in its final sorted position!"
+    },
+    {
+      "level": 2,
+      "title": "The Sorted-Comparison Invariant",
+      "body": "Make a copy of the input array heights, and sort the copy into sorted. Compare heights[i] and sorted[i] for each index i from 0 to N − 1, and let k be the number of indices where heights[i] != sorted[i]. If k == 0, the array is already sorted (answer = 0). Otherwise (k ≥ 2), because removing Bessie leaves a sorted sequence, the k mismatched elements form a single shifted cycle of distinct-boundary blocks — each swap fixes 1 misplaced position until the final swap fixes the last 2 at once, taking k − 1 swaps! Even better: on [2, 3, 3, 4] → [3, 3, 4, 2], index 1 has heights[1] == sorted[1] == 3, so comparing against sorted automatically skips redundant duplicates (k = 3 mismatches → 2 swaps)!"
+    },
+    {
+      "level": 3,
+      "title": "Java / Python / C++ Implementation & Edge-Case Tips",
+      "body": "Time Complexity: Sorting takes O(N log N) and counting mismatches takes O(N) (< 1 ms for N ≤ 100). Edge Case (k == 0): If Bessie stepped out and re-inserted into a spot with an equal height so the lineup is already sorted, k = 0 — return max(0, k - 1) rather than -1! Legacy File I/O Reminder: Since this is a 2018 contest, usaco.org uses outofplace.in and outofplace.out (both file I/O and stdin/stdout work here)."
+    }
+  ],
+  "editorial": {
+    "summary": "Copy the array of heights, sort the copy, and count the number of indices k where heights[i] != sorted[i]. Because removing Bessie's single displaced cow leaves the remaining herd sorted, the k mismatched positions form one shifted chain (automatically skipping duplicate-height interiors) that resolves in max(0, k − 1) pairwise swaps.",
+    "complexity": "Time: O(N log N)  |  Space: O(N)",
+    "solutions": {
+      "python": "import os\nimport sys\n\ndef solve():\n    if os.path.exists(\"outofplace.in\"):\n        data = list(map(int, open(\"outofplace.in\").read().split()))\n    else:\n        data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    n = data[0]\n    heights = data[1:1 + n]\n    target = sorted(heights)\n    k = sum(1 for a, b in zip(heights, target) if a != b)\n    ans = max(0, k - 1)\n    if os.path.exists(\"outofplace.in\"):\n        with open(\"outofplace.out\", \"w\") as f:\n            f.write(f\"{ans}\\n\")\n    else:\n        print(ans)\n\nif __name__ == \"__main__\":\n    solve()\n",
+      "cpp": "#include <algorithm>\n#include <cstdio>\n#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    if (FILE* f = fopen(\"outofplace.in\", \"r\")) {\n        fclose(f);\n        freopen(\"outofplace.in\", \"r\", stdin);\n        freopen(\"outofplace.out\", \"w\", stdout);\n    }\n    int n;\n    if (!(cin >> n)) return 0;\n    vector<int> heights(n);\n    for (int i = 0; i < n; i++) cin >> heights[i];\n    vector<int> target = heights;\n    sort(target.begin(), target.end());\n    int k = 0;\n    for (int i = 0; i < n; i++) {\n        if (heights[i] != target[i]) k++;\n    }\n    cout << max(0, k - 1) << '\\n';\n    return 0;\n}\n",
+      "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        File inFile = new File(\"outofplace.in\");\n        BufferedReader br = inFile.exists()\n            ? new BufferedReader(new FileReader(inFile))\n            : new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        int n = Integer.parseInt(first.trim());\n        int[] heights = new int[n];\n        for (int i = 0; i < n; i++) {\n            heights[i] = Integer.parseInt(br.readLine().trim());\n        }\n        int[] sorted = heights.clone();\n        Arrays.sort(sorted);\n        int k = 0;\n        for (int i = 0; i < n; i++) {\n            if (heights[i] != sorted[i]) k++;\n        }\n        int ans = Math.max(0, k - 1);\n        if (inFile.exists()) {\n            try (PrintWriter pw = new PrintWriter(new FileWriter(\"outofplace.out\"))) {\n                pw.println(ans);\n            }\n        } else {\n            System.out.println(ans);\n        }\n    }\n}\n"
+    }
+  },
+  "starterCode": {
+    "python": "import sys\n\ndef solve():\n    # Tip: Both stdin/stdout and outofplace.in / outofplace.out are supported!\n    data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    n = data[0]\n    heights = data[1:1 + n]\n    \n    # Compare heights against its sorted copy (watch out for k == 0!)\n    print(0)\n\nif __name__ == \"__main__\":\n    solve()\n",
+    "cpp": "#include <algorithm>\n#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // Tip: Both cin/cout and outofplace.in / outofplace.out are supported!\n    int n;\n    if (!(cin >> n)) return 0;\n    vector<int> heights(n);\n    for (int i = 0; i < n; i++) cin >> heights[i];\n    \n    // Compare heights against a sorted copy (watch out for k == 0!)\n    cout << 0 << '\\n';\n    return 0;\n}\n",
+    "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // Tip: Both System.in/out and outofplace.in / outofplace.out are supported!\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        int n = Integer.parseInt(first.trim());\n        int[] heights = new int[n];\n        for (int i = 0; i < n; i++) {\n            heights[i] = Integer.parseInt(br.readLine().trim());\n        }\n        \n        // Compare heights against a sorted copy (watch out for k == 0!)\n        System.out.println(0);\n    }\n}\n"
+  }
+}

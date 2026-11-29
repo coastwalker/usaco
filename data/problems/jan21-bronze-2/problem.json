@@ -7,6 +7,7 @@
   "number": 2,
   "title": "Even More Odd Photos",
   "difficulty": "Normal",
+  "recommendedTag": "Day 13 Warmup — Parity Casework",
   "sourceUrl": "https://usaco.org/index.php?page=viewproblem2&cpid=1084",
   "resultsUrl": "https://usaco.org/index.php?page=jan21results",
   "editorialUrl": "https://usaco.org/current/data/sol_prob2_bronze_jan21.html",
@@ -20,6 +21,7 @@
     "memoryLimitMb": 256
   },
   "tags": ["Greedy", "Parity", "Math"],
+  "whyItMatters": "10-Minute Parity Casework Warmup: Count how many even and odd breed IDs you have (N ≤ 1000), then greedily form alternating Even, Odd, Even, Odd… groups — remembering that two odds combine into one even, and any leftover odd or surplus evens at the end must be merged without breaking parity!",
   "statement": {
     "paragraphs": [
       "Farmer John is yet again trying to take a photograph of his N cows (2 ≤ N ≤ 1000).",
