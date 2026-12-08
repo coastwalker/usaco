@@ -1,0 +1,78 @@
+{
+  "id": "dec16-bronze-1",
+  "order": 24,
+  "cpid": 663,
+  "contest": "USACO 2016 December Contest",
+  "division": "Bronze",
+  "number": 1,
+  "title": "Square Pasture",
+  "difficulty": "Easy",
+  "recommendedTag": "Day 22 Warmup — Rectangle Geometry",
+  "fileIo": {
+    "in": "square.in",
+    "out": "square.out"
+  },
+  "sourceUrl": "https://usaco.org/index.php?page=viewproblem2&cpid=663",
+  "resultsUrl": "https://usaco.org/index.php?page=dec16results",
+  "editorialUrl": "https://usaco.org/current/data/sol_square_bronze_dec16.html",
+  "guideModule": "Rectangle Geometry",
+  "guideUrl": "https://usaco.guide/bronze/rect-geo",
+  "credits": "Brian Dean",
+  "limits": {
+    "timeLimitCppMs": 2000,
+    "timeLimitPythonMs": 4000,
+    "timeLimitJavaMs": 4000,
+    "memoryLimitMb": 256
+  },
+  "tags": ["Rectangle Geometry", "Bounding Box", "Math"],
+  "whyItMatters": "10-Minute Rectangle Geometry Warmup: Given two axis-aligned rectangles, computing their combined bounding box [minX, maxX] × [minY, maxY] and squaring max(width, height) is the cleanest foundational building block for USACO Bronze rectangle-geometry problems.",
+  "statement": {
+    "paragraphs": [
+      "Farmer John currently maintains two non-overlapping rectangular fenced pastures aligned with the x and y axes. To simplify his farm layout, he wants to replace both rectangles with a single axis-aligned SQUARE fenced pasture.",
+      "The new square pasture must completely enclose all area covered by both original rectangles. Compute the minimum possible area of such a covering square."
+    ],
+    "inputFormat": [
+      "Line 1 gives the first rectangle as four space-separated integers x₁ y₁ x₂ y₂ (0 ≤ x₁ < x₂ ≤ 10, 0 ≤ y₁ < y₂ ≤ 10), where (x₁, y₁) is the lower-left corner and (x₂, y₂) is the upper-right corner.",
+      "Line 2 gives the second rectangle in the same format (x₃ y₃ x₄ y₄). The two rectangles do not overlap or touch.",
+      "Note: Both legacy USACO file I/O (square.in / square.out) and standard I/O (stdin / stdout) are supported in this arena."
+    ],
+    "outputFormat": [
+      "Output a single integer: the minimum area of an axis-aligned square that covers both original rectangular pastures."
+    ],
+    "sampleInput": "6 6 8 8\n1 8 4 9",
+    "sampleOutput": "49",
+    "sampleExplanation": [
+      {
+        "title": "Bounding Box Calculation",
+        "detail": "The two rectangles span x ∈ [1, 8] (width 7) and y ∈ [6, 9] (height 3). Any covering axis-aligned square must be at least 7 units wide and 3 units tall, so the minimum side length is max(7, 3) = 7, giving area 7² = 49 (e.g., from (1, 6) to (8, 13)).",
+        "steps": "minX = 1, maxX = 8 (w = 7)  |  minY = 6, maxY = 9 (h = 3)  ⇒  side = max(7, 3) = 7  ⇒  7² = 49"
+      }
+    ]
+  },
+  "hints": [
+    {
+      "level": 1,
+      "title": "Find the Combined Axis-Aligned Bounding Box",
+      "body": "Any axis-aligned shape covering both rectangles must span from minX = min(x₁, x₃) to maxX = max(x₂, x₄) horizontally, and from minY = min(y₁, y₃) to maxY = max(y₂, y₄) vertically."
+    },
+    {
+      "level": 2,
+      "title": "Turn the Bounding Box into a Square",
+      "body": "The bounding box has width = maxX − minX and height = maxY − minY. Because a square has equal width and height, its minimum side length is side = max(width, height), and its area is side * side! Don't forget legacy file I/O (square.in / square.out) when submitting on usaco.org."
+    }
+  ],
+  "editorial": {
+    "summary": "Compute the smallest bounding box enclosing both rectangles: [min(x₁, x₃), max(x₂, x₄)] × [min(y₁, y₃), max(y₂, y₄)]. The minimum enclosing square has side length max(maxX − minX, maxY − minY), so output side² in O(1) time.",
+    "complexity": "Time: O(1)  |  Space: O(1)",
+    "solutions": {
+      "python": "import os\nimport sys\n\ndef solve():\n    if os.path.exists(\"square.in\"):\n        nums = list(map(int, open(\"square.in\").read().split()))\n    else:\n        nums = list(map(int, sys.stdin.read().split()))\n    if len(nums) < 8:\n        return\n    x1, y1, x2, y2, x3, y3, x4, y4 = nums[:8]\n    side = max(max(x2, x4) - min(x1, x3), max(y2, y4) - min(y1, y3))\n    ans = side * side\n    if os.path.exists(\"square.in\"):\n        with open(\"square.out\", \"w\") as f:\n            f.write(f\"{ans}\\n\")\n    else:\n        print(ans)\n\nif __name__ == \"__main__\":\n    solve()\n",
+      "cpp": "#include <algorithm>\n#include <cstdio>\n#include <iostream>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    if (FILE* f = fopen(\"square.in\", \"r\")) {\n        fclose(f);\n        freopen(\"square.in\", \"r\", stdin);\n        freopen(\"square.out\", \"w\", stdout);\n    }\n    int x1, y1, x2, y2, x3, y3, x4, y4;\n    if (!(cin >> x1 >> y1 >> x2 >> y2 >> x3 >> y3 >> x4 >> y4)) return 0;\n    int side = max(max(x2, x4) - min(x1, x3), max(y2, y4) - min(y1, y3));\n    cout << side * side << '\\n';\n    return 0;\n}\n",
+      "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        File inFile = new File(\"square.in\");\n        BufferedReader br = inFile.exists()\n            ? new BufferedReader(new FileReader(inFile))\n            : new BufferedReader(new InputStreamReader(System.in));\n        String line1 = br.readLine();\n        if (line1 == null) return;\n        StringTokenizer st1 = new StringTokenizer(line1);\n        int x1 = Integer.parseInt(st1.nextToken());\n        int y1 = Integer.parseInt(st1.nextToken());\n        int x2 = Integer.parseInt(st1.nextToken());\n        int y2 = Integer.parseInt(st1.nextToken());\n        StringTokenizer st2 = new StringTokenizer(br.readLine());\n        int x3 = Integer.parseInt(st2.nextToken());\n        int y3 = Integer.parseInt(st2.nextToken());\n        int x4 = Integer.parseInt(st2.nextToken());\n        int y4 = Integer.parseInt(st2.nextToken());\n        int side = Math.max(Math.max(x2, x4) - Math.min(x1, x3), Math.max(y2, y4) - Math.min(y1, y3));\n        int ans = side * side;\n        if (inFile.exists()) {\n            try (PrintWriter pw = new PrintWriter(new FileWriter(\"square.out\"))) {\n                pw.println(ans);\n            }\n        } else {\n            System.out.println(ans);\n        }\n    }\n}\n"
+    }
+  },
+  "starterCode": {
+    "python": "import sys\n\ndef solve():\n    # Tip: Both stdin/stdout and square.in / square.out are supported!\n    nums = list(map(int, sys.stdin.read().split()))\n    if len(nums) < 8:\n        return\n    x1, y1, x2, y2, x3, y3, x4, y4 = nums[:8]\n    \n    # Compute the bounding box and minimum enclosing square area\n    print(0)\n\nif __name__ == \"__main__\":\n    solve()\n",
+    "cpp": "#include <algorithm>\n#include <iostream>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // Tip: Both cin/cout and square.in / square.out are supported!\n    int x1, y1, x2, y2, x3, y3, x4, y4;\n    if (!(cin >> x1 >> y1 >> x2 >> y2 >> x3 >> y3 >> x4 >> y4)) return 0;\n    \n    // Compute the bounding box and minimum enclosing square area\n    cout << 0 << '\\n';\n    return 0;\n}\n",
+    "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // Tip: Both System.in/out and square.in / square.out are supported!\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String line1 = br.readLine();\n        if (line1 == null) return;\n        StringTokenizer st1 = new StringTokenizer(line1);\n        int x1 = Integer.parseInt(st1.nextToken());\n        int y1 = Integer.parseInt(st1.nextToken());\n        int x2 = Integer.parseInt(st1.nextToken());\n        int y2 = Integer.parseInt(st1.nextToken());\n        StringTokenizer st2 = new StringTokenizer(br.readLine());\n        int x3 = Integer.parseInt(st2.nextToken());\n        int y3 = Integer.parseInt(st2.nextToken());\n        int x4 = Integer.parseInt(st2.nextToken());\n        int y4 = Integer.parseInt(st2.nextToken());\n        \n        // Compute the bounding box and minimum enclosing square area\n        System.out.println(0);\n    }\n}\n"
+  }
+}

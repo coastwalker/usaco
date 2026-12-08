@@ -1,0 +1,84 @@
+{
+  "id": "jan17-silver-2",
+  "order": 23,
+  "cpid": 691,
+  "contest": "USACO 2017 January Contest",
+  "division": "Silver",
+  "number": 2,
+  "title": "Hoof, Paper, Scissors",
+  "difficulty": "Normal",
+  "recommendedTag": "Day 22 — Prefix Sums & Split-Point Optimization",
+  "fileIo": {
+    "in": "hps.in",
+    "out": "hps.out"
+  },
+  "sourceUrl": "https://usaco.org/index.php?page=viewproblem2&cpid=691",
+  "resultsUrl": "https://usaco.org/index.php?page=jan17results",
+  "editorialUrl": "https://usaco.org/current/data/sol_hps_silver_jan17.html",
+  "guideModule": "Introduction to Prefix Sums",
+  "guideUrl": "https://usaco.guide/silver/intro-prefix-sums",
+  "credits": "Mark Chen and Brian Dean",
+  "limits": {
+    "timeLimitCppMs": 2000,
+    "timeLimitPythonMs": 4000,
+    "timeLimitJavaMs": 4000,
+    "memoryLimitMb": 256
+  },
+  "tags": ["Prefix Sums", "Split-Point Sweep", "Symmetry"],
+  "whyItMatters": "Wrapping up Cycle 3 with Rectangle Geometry & Prefix Sums (Silver Bridge), Hoof, Paper, Scissors demonstrates how 1D prefix sums turn an O(N²) split-point search into an O(N) single-pass sweep — plus a clean symmetry trick that eliminates win-table casework completely.",
+  "statement": {
+    "paragraphs": [
+      "Bessie and Farmer John play N rounds (1 ≤ N ≤ 100,000) of \"Hoof, Paper, Scissors\" — a bovine variant of Rock, Paper, Scissors where Hoof ('H') beats Scissors ('S'), Scissors ('S') beats Paper ('P'), Paper ('P') beats Hoof ('H'), and identical gestures tie.",
+      "Bessie knows all N of Farmer John's upcoming gestures in advance, but she prefers sticking to one move and is willing to switch her gesture AT MOST ONCE across the entire N-round sequence (for instance, playing one gesture for rounds 1 … i and another for rounds i + 1 … N, or never switching at all).",
+      "Given Farmer John's sequence of N gestures, determine the maximum number of rounds Bessie can win."
+    ],
+    "inputFormat": [
+      "The first line contains the integer N (1 ≤ N ≤ 100,000).",
+      "Each of the next N lines contains a single character ('H', 'P', or 'S') representing Farmer John's gesture in that round.",
+      "Note: Both legacy USACO file I/O (hps.in / hps.out) and standard I/O (stdin / stdout) are supported in this arena."
+    ],
+    "outputFormat": [
+      "Print a single integer: the maximum number of rounds Bessie can win while switching gestures at most once."
+    ],
+    "sampleInput": "5\nP\nP\nH\nP\nS",
+    "sampleOutput": "4",
+    "sampleExplanation": [
+      {
+        "title": "Optimal Split Point Walkthrough",
+        "detail": "Choose split point i = 4: on rounds 1..4 ([P, P, H, P]), Bessie plays Scissors ('S') to beat all three 'P's (3 wins); on round 5 ([S]), she switches to Hoof ('H') to beat 'S' (1 win), totaling 3 + 1 = 4 wins.",
+        "steps": "Prefix [P, P, H, P]: max(H=1, P=3, S=0) = 3  +  Suffix [S]: max(H=0, P=0, S=1) = 1  ⇒  4 wins"
+      }
+    ]
+  },
+  "hints": [
+    {
+      "level": 1,
+      "title": "Why Brute Force Times Out & What a Split Point Fixes",
+      "body": "With N ≤ 100,000, testing every split point i and recounting FJ's gestures on [1..i] and [i+1..N] takes O(N²) ≈ 10¹⁰ operations (TLE). Instead, precompute three 1-based prefix sum arrays of length N + 1: H[i], P[i], and S[i] — the counts of 'H', 'P', and 'S' played by FJ during the first i rounds."
+    },
+    {
+      "level": 2,
+      "title": "The Symmetry Trick (Zero Win-Table Casework!)",
+      "body": "For any split point i (0 ≤ i ≤ N), Bessie uses one constant gesture on rounds 1..i and one constant gesture on rounds i+1..N. On [1..i], playing 'P' wins H[i] rounds, playing 'S' wins P[i] rounds, and playing 'H' wins S[i] rounds — so the best prefix score is simply max(H[i], P[i], S[i])! Likewise, on [i+1..N], the best suffix score is max(H[N] − H[i], P[N] − P[i], S[N] − S[i]). Loop i = 0..N and maximize prefixMax + suffixMax (i = 0 and i = N automatically cover never switching!)."
+    },
+    {
+      "level": 3,
+      "title": "Fast I/O & Legacy File I/O Reminder",
+      "body": "Time and space complexity are both O(N), running in well under 0.1s for N = 100,000. Use BufferedReader in Java or sys.stdin.read().split() in Python rather than Scanner/input() in a loop. On usaco.org (2017 contest), I/O uses hps.in and hps.out (both file I/O and stdin/stdout work here)."
+    }
+  ],
+  "editorial": {
+    "summary": "Build three 1-indexed prefix sum arrays H, P, and S counting Farmer John's gestures over rounds 1..i. Because every gesture beats exactly one opponent gesture, the optimal score for split point i (0 ≤ i ≤ N) is max(H[i], P[i], S[i]) + max(H[N] − H[i], P[N] − P[i], S[N] − S[i]). Sweep i from 0 to N in O(N) time.",
+    "complexity": "Time: O(N)  |  Space: O(N)",
+    "solutions": {
+      "python": "import os\nimport sys\n\ndef solve():\n    if os.path.exists(\"hps.in\"):\n        tokens = open(\"hps.in\").read().split()\n    else:\n        tokens = sys.stdin.read().split()\n    if not tokens:\n        return\n    n = int(tokens[0])\n    pref_h = [0] * (n + 1)\n    pref_p = [0] * (n + 1)\n    pref_s = [0] * (n + 1)\n    for i in range(1, n + 1):\n        g = tokens[i]\n        pref_h[i] = pref_h[i - 1] + (g == \"H\")\n        pref_p[i] = pref_p[i - 1] + (g == \"P\")\n        pref_s[i] = pref_s[i - 1] + (g == \"S\")\n\n    tot_h, tot_p, tot_s = pref_h[n], pref_p[n], pref_s[n]\n    best = 0\n    for i in range(n + 1):\n        before = max(pref_h[i], pref_p[i], pref_s[i])\n        after = max(tot_h - pref_h[i], tot_p - pref_p[i], tot_s - pref_s[i])\n        if before + after > best:\n            best = before + after\n\n    if os.path.exists(\"hps.in\"):\n        with open(\"hps.out\", \"w\") as f:\n            f.write(f\"{best}\\n\")\n    else:\n        print(best)\n\nif __name__ == \"__main__\":\n    solve()\n",
+      "cpp": "#include <algorithm>\n#include <cstdio>\n#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    if (FILE* f = fopen(\"hps.in\", \"r\")) {\n        fclose(f);\n        freopen(\"hps.in\", \"r\", stdin);\n        freopen(\"hps.out\", \"w\", stdout);\n    }\n    int n;\n    if (!(cin >> n)) return 0;\n    vector<int> h(n + 1, 0), p(n + 1, 0), s(n + 1, 0);\n    for (int i = 1; i <= n; i++) {\n        char g;\n        cin >> g;\n        h[i] = h[i - 1] + (g == 'H');\n        p[i] = p[i - 1] + (g == 'P');\n        s[i] = s[i - 1] + (g == 'S');\n    }\n    int best = 0;\n    for (int i = 0; i <= n; i++) {\n        int pre = max({h[i], p[i], s[i]});\n        int suf = max({h[n] - h[i], p[n] - p[i], s[n] - s[i]});\n        best = max(best, pre + suf);\n    }\n    cout << best << '\\n';\n    return 0;\n}\n",
+      "java": "import java.io.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        File inFile = new File(\"hps.in\");\n        BufferedReader br = inFile.exists()\n            ? new BufferedReader(new FileReader(inFile))\n            : new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        int n = Integer.parseInt(first.trim());\n        int[] h = new int[n + 1];\n        int[] p = new int[n + 1];\n        int[] s = new int[n + 1];\n        for (int i = 1; i <= n; i++) {\n            char g = br.readLine().trim().charAt(0);\n            h[i] = h[i - 1] + (g == 'H' ? 1 : 0);\n            p[i] = p[i - 1] + (g == 'P' ? 1 : 0);\n            s[i] = s[i - 1] + (g == 'S' ? 1 : 0);\n        }\n        int best = 0;\n        for (int i = 0; i <= n; i++) {\n            int pre = Math.max(h[i], Math.max(p[i], s[i]));\n            int suf = Math.max(h[n] - h[i], Math.max(p[n] - p[i], s[n] - s[i]));\n            if (pre + suf > best) best = pre + suf;\n        }\n        if (inFile.exists()) {\n            try (PrintWriter pw = new PrintWriter(new FileWriter(\"hps.out\"))) {\n                pw.println(best);\n            }\n        } else {\n            System.out.println(best);\n        }\n    }\n}\n"
+    }
+  },
+  "starterCode": {
+    "python": "import sys\n\ndef solve():\n    # Tip: Both stdin/stdout and hps.in / hps.out are supported!\n    tokens = sys.stdin.read().split()\n    if not tokens:\n        return\n    n = int(tokens[0])\n    gestures = tokens[1:1 + n]\n    \n    # Build prefix sums H, P, S and sweep split point i from 0..N\n    print(0)\n\nif __name__ == \"__main__\":\n    solve()\n",
+    "cpp": "#include <algorithm>\n#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // Tip: Both cin/cout and hps.in / hps.out are supported!\n    int n;\n    if (!(cin >> n)) return 0;\n    vector<char> g(n);\n    for (int i = 0; i < n; i++) cin >> g[i];\n    \n    // Build prefix sums H, P, S and sweep split point i from 0..N\n    cout << 0 << '\\n';\n    return 0;\n}\n",
+    "java": "import java.io.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // Tip: Both System.in/out and hps.in / hps.out are supported!\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        int n = Integer.parseInt(first.trim());\n        char[] g = new char[n];\n        for (int i = 0; i < n; i++) {\n            g[i] = br.readLine().trim().charAt(0);\n        }\n        \n        // Build prefix sums H, P, S and sweep split point i from 0..N\n        System.out.println(0);\n    }\n}\n"
+  }
+}
