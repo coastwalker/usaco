@@ -1,0 +1,84 @@
+{
+  "id": "open16-silver-1",
+  "order": 25,
+  "cpid": 642,
+  "contest": "USACO 2016 US Open Contest",
+  "division": "Silver",
+  "number": 1,
+  "title": "Field Reduction",
+  "difficulty": "Normal",
+  "recommendedTag": "Day 23 — Recursive Pruning & Outlier Search",
+  "fileIo": {
+    "in": "reduce.in",
+    "out": "reduce.out"
+  },
+  "sourceUrl": "https://usaco.org/index.php?page=viewproblem2&cpid=642",
+  "resultsUrl": "https://usaco.org/index.php?page=open16results",
+  "editorialUrl": "https://usaco.org/current/data/sol_reduce_silver_open16.html",
+  "guideModule": "Complete Search with Recursion",
+  "guideUrl": "https://usaco.guide/bronze/complete-rec",
+  "credits": "Brian Dean",
+  "limits": {
+    "timeLimitCppMs": 2000,
+    "timeLimitPythonMs": 4000,
+    "timeLimitJavaMs": 4000,
+    "memoryLimitMb": 256
+  },
+  "tags": ["Complete Search", "Recursion", "Pruning", "Geometry"],
+  "whyItMatters": "Starting Cycle 4 in Complete Search with Recursion (Silver Bridge), Field Reduction shows how boundary-only pruning collapses an impossible C(50,000, 3) ≈ 2 × 10¹³ brute-force search into at most 4³ = 64 recursive branches — a classic paradigm where proving which candidates can matter makes complete search instantaneous.",
+  "statement": {
+    "paragraphs": [
+      "Farmer John has N cows (5 ≤ N ≤ 50,000) standing at distinct 2D grid coordinates (xᵢ, yᵢ). He plans to build an axis-aligned rectangular fence of minimum possible area that encloses every cow (points lying directly on the fence edges are considered inside).",
+      "To cut fencing costs, Farmer John is willing to sell up to 3 cows before constructing the fence. Determine the minimum possible area of the tightest axis-aligned bounding rectangle enclosing all remaining cows after removing up to 3 cows.",
+      "Treat cows as zero-size points and the fence as four boundary segments — so if all remaining cows share the same x-coordinate or the same y-coordinate, the enclosed area is 0."
+    ],
+    "inputFormat": [
+      "The first line contains the integer N (5 ≤ N ≤ 50,000).",
+      "Each of the next N lines contains two integers xᵢ and yᵢ (1 ≤ xᵢ, yᵢ ≤ 40,000) giving a cow's location.",
+      "Note: Both legacy USACO file I/O (reduce.in / reduce.out) and standard I/O (stdin / stdout) are supported in this arena."
+    ],
+    "outputFormat": [
+      "Print a single integer: the minimum possible area of the axis-aligned bounding box after removing up to 3 cows."
+    ],
+    "sampleInput": "6\n1 1\n7 8\n10 9\n8 12\n4 100\n50 7",
+    "sampleOutput": "12",
+    "sampleExplanation": [
+      {
+        "title": "Boundary Outlier Removal",
+        "detail": "Removing the 3 extreme outliers (1, 1), (4, 100), and (50, 7) leaves {(7, 8), (10, 9), (8, 12)}, whose tightest bounding box spans x ∈ [7, 10] (width 3) and y ∈ [8, 12] (height 4), giving area 3 × 4 = 12.",
+        "steps": "Remove (1, 1), (4, 100), (50, 7)  →  [7, 10] × [8, 12]  ⇒  3 × 4 = 12"
+      }
+    ]
+  },
+  "hints": [
+    {
+      "level": 1,
+      "title": "Why Removing an Interior Cow Never Shrinks the Fence",
+      "body": "Testing all C(50,000, 3) ≈ 2 × 10¹³ triples of cows is impossible. Notice that a bounding rectangle [minX, maxX] × [minY, maxY] ONLY shrinks if you remove cows lying strictly on one of its 4 current borders (x == minX, x == maxX, y == minY, or y == maxY)!"
+    },
+    {
+      "level": 2,
+      "title": "4³ = 64 Recursive Branches (Even With Boundary Ties!)",
+      "body": "Sort the cow indices once by x (byX) and once by y (byY). Write a recursive function dfs(rem) with rem = 3 removals remaining: find the first active cow in byX (minX), last active in byX (maxX), first active in byY (minY), and last active in byY (maxY). Branch into removing each of those ≤ 4 extreme cows and recurse with rem − 1! Wait — what if TWO cows tie at x == minX? If an optimal removal set strictly raises minX, it MUST remove EVERY cow with x == minX, so whichever tied cow we picked first is GUARANTEED to be in the optimal set — branching on just 1 cow per side is still 100% exact!"
+    },
+    {
+      "level": 3,
+      "title": "O(1) Bounding Box Lookup & 64-Bit Area",
+      "body": "Because at most 3 cows are marked removed at any point, scanning from the front/back of byX and byY to find the first non-removed cow checks at most 4 elements per side! Thus the entire recursion explores ≤ 4³ = 64 leaves in under 1 ms after the initial O(N log N) sort. Use 64-bit integers for width × height (up to 40,000² = 1.6 × 10⁹), and remember reduce.in / reduce.out on usaco.org."
+    }
+  ],
+  "editorial": {
+    "summary": "Sort cow indices once by x and once by y. In a depth-3 recursion, only removing a cow on one of the 4 current extremes (smallest x, largest x, smallest y, largest y) can strictly tighten the bounding box — and even with ties on a border, any optimal solution that moves that border must remove every cow on it, so picking any single representative per side suffices. This prunes C(N, 3) down to at most 4³ = 64 branches.",
+    "complexity": "Time: O(N log N + 4³)  |  Space: O(N)",
+    "solutions": {
+      "python": "import os\nimport sys\n\ndef solve():\n    if os.path.exists(\"reduce.in\"):\n        data = list(map(int, open(\"reduce.in\").read().split()))\n    else:\n        data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    n = data[0]\n    xs = data[1:2 * n + 1:2]\n    ys = data[2:2 * n + 1:2]\n\n    by_x = sorted(range(n), key=lambda i: xs[i])\n    by_y = sorted(range(n), key=lambda i: ys[i])\n    removed = [False] * n\n    best = (xs[by_x[-1]] - xs[by_x[0]]) * (ys[by_y[-1]] - ys[by_y[0]])\n\n    def extremes():\n        lx = next(i for i in by_x if not removed[i])\n        rx = next(i for i in reversed(by_x) if not removed[i])\n        ly = next(i for i in by_y if not removed[i])\n        ry = next(i for i in reversed(by_y) if not removed[i])\n        return lx, rx, ly, ry\n\n    def dfs(rem):\n        nonlocal best\n        lx, rx, ly, ry = extremes()\n        area = (xs[rx] - xs[lx]) * (ys[ry] - ys[ly])\n        if area < best:\n            best = area\n        if rem == 0:\n            return\n        for cand in {lx, rx, ly, ry}:\n            removed[cand] = True\n            dfs(rem - 1)\n            removed[cand] = False\n\n    dfs(3)\n    if os.path.exists(\"reduce.in\"):\n        with open(\"reduce.out\", \"w\") as f:\n            f.write(f\"{best}\\n\")\n    else:\n        print(best)\n\nif __name__ == \"__main__\":\n    solve()\n",
+      "cpp": "#include <algorithm>\n#include <cstdio>\n#include <iostream>\n#include <numeric>\n#include <vector>\nusing namespace std;\n\nint n;\nvector<long long> xs, ys;\nvector<int> byX, byY;\nvector<bool> removed;\nlong long bestArea;\n\nvoid dfs(int rem) {\n    int lx = 0, rx = n - 1, ly = 0, ry = n - 1;\n    while (removed[byX[lx]]) lx++;\n    while (removed[byX[rx]]) rx--;\n    while (removed[byY[ly]]) ly++;\n    while (removed[byY[ry]]) ry--;\n\n    long long area = (xs[byX[rx]] - xs[byX[lx]]) * (ys[byY[ry]] - ys[byY[ly]]);\n    bestArea = min(bestArea, area);\n    if (rem == 0) return;\n\n    int cands[4] = {byX[lx], byX[rx], byY[ly], byY[ry]};\n    for (int i = 0; i < 4; i++) {\n        bool dup = false;\n        for (int j = 0; j < i; j++) if (cands[j] == cands[i]) dup = true;\n        if (dup) continue;\n        removed[cands[i]] = true;\n        dfs(rem - 1);\n        removed[cands[i]] = false;\n    }\n}\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    if (FILE* f = fopen(\"reduce.in\", \"r\")) {\n        fclose(f);\n        freopen(\"reduce.in\", \"r\", stdin);\n        freopen(\"reduce.out\", \"w\", stdout);\n    }\n    if (!(cin >> n)) return 0;\n    xs.resize(n);\n    ys.resize(n);\n    for (int i = 0; i < n; i++) cin >> xs[i] >> ys[i];\n\n    byX.resize(n);\n    byY.resize(n);\n    iota(byX.begin(), byX.end(), 0);\n    iota(byY.begin(), byY.end(), 0);\n    sort(byX.begin(), byX.end(), [&](int a, int b) { return xs[a] < xs[b]; });\n    sort(byY.begin(), byY.end(), [&](int a, int b) { return ys[a] < ys[b]; });\n\n    removed.assign(n, false);\n    bestArea = (xs[byX.back()] - xs[byX.front()]) * (ys[byY.back()] - ys[byY.front()]);\n    dfs(3);\n    cout << bestArea << '\\n';\n    return 0;\n}\n",
+      "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    static int n;\n    static long[] xs, ys;\n    static Integer[] byX, byY;\n    static boolean[] removed;\n    static long bestArea;\n\n    static void dfs(int rem) {\n        int lx = 0, rx = n - 1, ly = 0, ry = n - 1;\n        while (removed[byX[lx]]) lx++;\n        while (removed[byX[rx]]) rx--;\n        while (removed[byY[ly]]) ly++;\n        while (removed[byY[ry]]) ry--;\n\n        long area = (xs[byX[rx]] - xs[byX[lx]]) * (ys[byY[ry]] - ys[byY[ly]]);\n        if (area < bestArea) bestArea = area;\n        if (rem == 0) return;\n\n        int[] cands = {byX[lx], byX[rx], byY[ly], byY[ry]};\n        for (int i = 0; i < 4; i++) {\n            boolean dup = false;\n            for (int j = 0; j < i; j++) if (cands[j] == cands[i]) dup = true;\n            if (dup) continue;\n            removed[cands[i]] = true;\n            dfs(rem - 1);\n            removed[cands[i]] = false;\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        File inFile = new File(\"reduce.in\");\n        BufferedReader br = inFile.exists()\n            ? new BufferedReader(new FileReader(inFile))\n            : new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        n = Integer.parseInt(first.trim());\n        xs = new long[n];\n        ys = new long[n];\n        byX = new Integer[n];\n        byY = new Integer[n];\n        for (int i = 0; i < n; i++) {\n            StringTokenizer st = new StringTokenizer(br.readLine());\n            xs[i] = Long.parseLong(st.nextToken());\n            ys[i] = Long.parseLong(st.nextToken());\n            byX[i] = i;\n            byY[i] = i;\n        }\n        Arrays.sort(byX, Comparator.comparingLong(i -> xs[i]));\n        Arrays.sort(byY, Comparator.comparingLong(i -> ys[i]));\n        removed = new boolean[n];\n        bestArea = (xs[byX[n - 1]] - xs[byX[0]]) * (ys[byY[n - 1]] - ys[byY[0]]);\n        dfs(3);\n        if (inFile.exists()) {\n            try (PrintWriter pw = new PrintWriter(new FileWriter(\"reduce.out\"))) {\n                pw.println(bestArea);\n            }\n        } else {\n            System.out.println(bestArea);\n        }\n    }\n}\n"
+    }
+  },
+  "starterCode": {
+    "python": "import sys\n\ndef solve():\n    # Tip: Both stdin/stdout and reduce.in / reduce.out are supported!\n    data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    n = data[0]\n    points = [(data[1 + 2 * i], data[2 + 2 * i]) for i in range(n)]\n    \n    # Prune search to the 4 extreme boundary cows (at most 4^3 = 64 branches)\n    print(0)\n\nif __name__ == \"__main__\":\n    solve()\n",
+    "cpp": "#include <algorithm>\n#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // Tip: Both cin/cout and reduce.in / reduce.out are supported!\n    int n;\n    if (!(cin >> n)) return 0;\n    vector<long long> x(n), y(n);\n    for (int i = 0; i < n; i++) cin >> x[i] >> y[i];\n    \n    // Prune search to the 4 extreme boundary cows (at most 4^3 = 64 branches)\n    cout << 0 << '\\n';\n    return 0;\n}\n",
+    "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // Tip: Both System.in/out and reduce.in / reduce.out are supported!\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        int n = Integer.parseInt(first.trim());\n        long[] x = new long[n], y = new long[n];\n        for (int i = 0; i < n; i++) {\n            StringTokenizer st = new StringTokenizer(br.readLine());\n            x[i] = Long.parseLong(st.nextToken());\n            y[i] = Long.parseLong(st.nextToken());\n        }\n        \n        // Prune search to the 4 extreme boundary cows (at most 4^3 = 64 branches)\n        System.out.println(0);\n    }\n}\n"
+  }
+}

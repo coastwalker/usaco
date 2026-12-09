@@ -2,7 +2,7 @@
 
 A LeetCode & USACO-style online competitive programming practice web app built for USACO preparation.
 
-## Included Official USACO Practice Set (24 Problems · 264 Test Cases)
+## Included Official USACO Practice Set (26 Problems · 284 Test Cases)
 
 1. **Sleeping in Class** — 2022 Feb Bronze, Problem 1 ([cpid=1203](https://usaco.org/index.php?page=viewproblem2&cpid=1203)) · *Basic Complete Search* · 11 tests + interactive visualizer
 2. **Cow College** — 2022 Dec Bronze, Problem 1 ([cpid=1251](https://usaco.org/index.php?page=viewproblem2&cpid=1251)) · *Introduction to Sorting* · 12 tests
@@ -28,6 +28,8 @@ A LeetCode & USACO-style online competitive programming practice web app built f
 22. **Moocast** — 2016 Dec Silver, Problem 3 ([cpid=668](https://usaco.org/index.php?page=viewproblem2&cpid=668)) · *Introduction to Graphs (Directed DFS)* · 10 tests
 23. **Hoof, Paper, Scissors** — 2017 Jan Silver, Problem 2 ([cpid=691](https://usaco.org/index.php?page=viewproblem2&cpid=691)) · *Introduction to Prefix Sums* · 10 tests
 24. **Square Pasture** — 2016 Dec Bronze, Problem 1 ([cpid=663](https://usaco.org/index.php?page=viewproblem2&cpid=663)) · *Rectangle Geometry* · 10 tests
+25. **Field Reduction** — 2016 US Open Silver, Problem 1 ([cpid=642](https://usaco.org/index.php?page=viewproblem2&cpid=642)) · *Complete Search with Recursion (Boundary Pruning)* · 10 tests
+26. **Bovine Genomics** — 2017 US Open Silver, Problem 2 ([cpid=739](https://usaco.org/index.php?page=viewproblem2&cpid=739)) · *Basic Complete Search (3-Subsets & Bitmasking)* · 10 tests
 
 ## Features
 

@@ -1,0 +1,85 @@
+{
+  "id": "open17-silver-2",
+  "order": 26,
+  "cpid": 739,
+  "contest": "USACO 2017 US Open Contest",
+  "division": "Silver",
+  "number": 2,
+  "title": "Bovine Genomics",
+  "difficulty": "Normal",
+  "recommendedTag": "Day 23 Warmup — 3-Subset Complete Search",
+  "fileIo": {
+    "in": "cownomics.in",
+    "out": "cownomics.out"
+  },
+  "sourceUrl": "https://usaco.org/index.php?page=viewproblem2&cpid=739",
+  "resultsUrl": "https://usaco.org/index.php?page=open17results",
+  "editorialUrl": "https://usaco.org/current/data/sol_cownomics_silver_open17.html",
+  "guideModule": "Basic Complete Search",
+  "guideUrl": "https://usaco.guide/bronze/basic-complete-search",
+  "credits": "Brian Dean",
+  "limits": {
+    "timeLimitCppMs": 2000,
+    "timeLimitPythonMs": 4000,
+    "timeLimitJavaMs": 4000,
+    "memoryLimitMb": 256
+  },
+  "tags": ["Complete Search", "Bitmasking", "Base-4 Encoding", "Strings"],
+  "whyItMatters": "3-Element Subset Complete-Search Warmup: Enumerating all C(M, 3) ≤ 19,600 triples of genome positions and encoding 3-letter DNA patterns ('A', 'C', 'G', 'T') into base-4 indices 0..63 (or 64-bit integer masks) replaces slow HashSet<String> allocations with lightning-fast array/bitmask lookups.",
+  "statement": {
+    "paragraphs": [
+      "Farmer John has N spotty cows and N plain (non-spotty) cows (1 ≤ N ≤ 500). He sequences each cow's genome as a string of length M (3 ≤ M ≤ 50) composed strictly of the four DNA characters 'A', 'C', 'G', and 'T'.",
+      "A set of three distinct positions {i, j, k} (1 ≤ i < j < k ≤ M) explains spottiness if no spotty cow shares the exact same 3-character combination at positions (i, j, k) as any plain cow — meaning those three characters uniquely separate spotty cows from plain cows across Farmer John's herd.",
+      "Count the total number of unordered sets of three distinct genome positions that explain spottiness."
+    ],
+    "inputFormat": [
+      "The first line contains two integers N (1 ≤ N ≤ 500) and M (3 ≤ M ≤ 50).",
+      "The next N lines each contain a length-M string over {'A', 'C', 'G', 'T'} describing a spotty cow's genome.",
+      "The final N lines describe the genomes of the N plain cows in the same format.",
+      "Note: Both legacy USACO file I/O (cownomics.in / cownomics.out) and standard I/O (stdin / stdout) are supported in this arena."
+    ],
+    "outputFormat": [
+      "Print a single integer: the number of distinct triples of positions {i, j, k} that explain spottiness."
+    ],
+    "sampleInput": "3 8\nAATCCCAT\nGATTGCAA\nGGTCGCAA\nACTCCCAG\nACTCGCAT\nACTTCCAT",
+    "sampleOutput": "22",
+    "sampleExplanation": [
+      {
+        "title": "Separating Triples Example",
+        "detail": "At positions (2, 4, 8), the spotty cows produce triples {A-C-T, A-T-A, G-C-A}, while the plain cows produce {C-C-G, C-C-T, C-T-T}. Since those two sets are completely disjoint, {2, 4, 8} explains spottiness. Across all C(8, 3) = 56 position triples, 22 have disjoint spotty and plain triple sets.",
+        "steps": "Spotty @(2,4,8) = {ACT, ATA, GCA}  ∩  Plain @(2,4,8) = {CCG, CCT, CTT} = ∅  (22 valid triples total)"
+      }
+    ]
+  },
+  "hints": [
+    {
+      "level": 1,
+      "title": "Map 'A', 'C', 'G', 'T' to Digits 0..3 (Base-4 Encoding!)",
+      "body": "There are C(50, 3) = 19,600 triples (i, j, k) and N = 500 cows per group (~10⁷ checks). Building 3-character Strings inside a HashSet creates 20 million temporary objects and risks TLE! Instead, pre-convert every character 'A'→0, 'C'→1, 'G'→2, 'T'→3. Then any 3-base pattern (a, b, c) maps uniquely to an integer code = 16·a + 4·b + c in 0..63!"
+    },
+    {
+      "level": 2,
+      "title": "64-Bit Bitmask Trick (Zero Array Clearing!)",
+      "body": "Since every 3-letter pattern is an integer in 0..63, ALL patterns seen across the N spotty cows fit inside a SINGLE 64-bit integer (uint64_t in C++, long in Java): spotMask |= 1ULL << (16*a + 4*b + c)! Then scan the N plain cows: if ((spotMask >> code) & 1) is nonzero, break immediately (collision!). If no plain cow collides, increment the answer!"
+    },
+    {
+      "level": 3,
+      "title": "Python Speed Tip — Column Bitmasks",
+      "body": "In C++ and Java, the 64-bit spotMask loop finishes in ~15–60 ms. In Python, iterating 500 cows × 19,600 triples in pure Python can take > 1s — instead, store an N-bit integer mask s_mask[col][base] and p_mask[col][base] for each column and base (0..3)! For each pair (i, j), keep only the ≤ 16 (a, b) pairs present in BOTH groups (sb = s_mask[i][a] & s_mask[j][b], pb = p_mask[i][a] & p_mask[j][b]), then check column k with O(1) bitwise ANDs — cutting Python runtime to ~60 ms! Remember cownomics.in / cownomics.out on usaco.org."
+    }
+  ],
+  "editorial": {
+    "summary": "Pre-encode 'A','C','G','T' into {0, 1, 2, 3}. Iterate over all C(M, 3) position triples 0 ≤ i < j < k < M: record every spotty cow's base-4 pattern (16·a + 4·b + c ∈ 0..63) in a 64-bit bitmask, then verify no plain cow matches a set bit. In Python, column-level N-bit integer masks check all N cows in O(1) bitwise operations.",
+    "complexity": "Time: O(M³ · N) (C++/Java) or O(M³ · 16 · N/w) (Python bitmask)  |  Space: O(N · M)",
+    "solutions": {
+      "python": "import os\nimport sys\n\ndef solve():\n    if os.path.exists(\"cownomics.in\"):\n        tokens = open(\"cownomics.in\").read().split()\n    else:\n        tokens = sys.stdin.read().split()\n    if not tokens:\n        return\n    n, m = int(tokens[0]), int(tokens[1])\n    spot = tokens[2:2 + n]\n    plain = tokens[2 + n:2 + 2 * n]\n\n    idx_map = {\"A\": 0, \"C\": 1, \"G\": 2, \"T\": 3}\n    s_mask = [[0] * 4 for _ in range(m)]\n    p_mask = [[0] * 4 for _ in range(m)]\n    for c in range(m):\n        for r, row in enumerate(spot):\n            s_mask[c][idx_map[row[c]]] |= 1 << r\n        for r, row in enumerate(plain):\n            p_mask[c][idx_map[row[c]]] |= 1 << r\n\n    ans = 0\n    for i in range(m):\n        smi, pmi = s_mask[i], p_mask[i]\n        for j in range(i + 1, m):\n            smj, pmj = s_mask[j], p_mask[j]\n            both = []\n            for a in range(4):\n                sa, pa = smi[a], pmi[a]\n                if not (sa and pa):\n                    continue\n                for b in range(4):\n                    sb = sa & smj[b]\n                    pb = pa & pmj[b]\n                    if sb and pb:\n                        both.append((sb, pb))\n            if not both:\n                ans += m - 1 - j\n                continue\n            for k in range(j + 1, m):\n                smk, pmk = s_mask[k], p_mask[k]\n                ok = True\n                for sb, pb in both:\n                    if (\n                        ((sb & smk[0]) and (pb & pmk[0]))\n                        or ((sb & smk[1]) and (pb & pmk[1]))\n                        or ((sb & smk[2]) and (pb & pmk[2]))\n                        or ((sb & smk[3]) and (pb & pmk[3]))\n                    ):\n                        ok = False\n                        break\n                if ok:\n                    ans += 1\n\n    if os.path.exists(\"cownomics.in\"):\n        with open(\"cownomics.out\", \"w\") as f:\n            f.write(f\"{ans}\\n\")\n    else:\n        print(ans)\n\nif __name__ == \"__main__\":\n    solve()\n",
+      "cpp": "#include <cstdint>\n#include <cstdio>\n#include <iostream>\n#include <string>\n#include <vector>\nusing namespace std;\n\nstatic inline int baseId(char ch) {\n    if (ch == 'A') return 0;\n    if (ch == 'C') return 1;\n    if (ch == 'G') return 2;\n    return 3;\n}\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    if (FILE* f = fopen(\"cownomics.in\", \"r\")) {\n        fclose(f);\n        freopen(\"cownomics.in\", \"r\", stdin);\n        freopen(\"cownomics.out\", \"w\", stdout);\n    }\n    int n, m;\n    if (!(cin >> n >> m)) return 0;\n    vector<vector<int>> spot(n, vector<int>(m)), plain(n, vector<int>(m));\n    for (int r = 0; r < n; r++) {\n        string s;\n        cin >> s;\n        for (int c = 0; c < m; c++) spot[r][c] = baseId(s[c]);\n    }\n    for (int r = 0; r < n; r++) {\n        string s;\n        cin >> s;\n        for (int c = 0; c < m; c++) plain[r][c] = baseId(s[c]);\n    }\n\n    int ans = 0;\n    for (int i = 0; i < m; i++) {\n        for (int j = i + 1; j < m; j++) {\n            for (int k = j + 1; k < m; k++) {\n                uint64_t mask = 0;\n                for (int r = 0; r < n; r++) {\n                    int code = (spot[r][i] << 4) | (spot[r][j] << 2) | spot[r][k];\n                    mask |= (1ULL << code);\n                }\n                bool ok = true;\n                for (int r = 0; r < n; r++) {\n                    int code = (plain[r][i] << 4) | (plain[r][j] << 2) | plain[r][k];\n                    if ((mask >> code) & 1ULL) {\n                        ok = false;\n                        break;\n                    }\n                }\n                if (ok) ans++;\n            }\n        }\n    }\n    cout << ans << '\\n';\n    return 0;\n}\n",
+      "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    static int baseId(char ch) {\n        switch (ch) {\n            case 'A': return 0;\n            case 'C': return 1;\n            case 'G': return 2;\n            default: return 3;\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        File inFile = new File(\"cownomics.in\");\n        BufferedReader br = inFile.exists()\n            ? new BufferedReader(new FileReader(inFile))\n            : new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        StringTokenizer st = new StringTokenizer(first);\n        int n = Integer.parseInt(st.nextToken());\n        int m = Integer.parseInt(st.nextToken());\n\n        int[][] spot = new int[n][m];\n        int[][] plain = new int[n][m];\n        for (int r = 0; r < n; r++) {\n            String s = br.readLine().trim();\n            for (int c = 0; c < m; c++) spot[r][c] = baseId(s.charAt(c));\n        }\n        for (int r = 0; r < n; r++) {\n            String s = br.readLine().trim();\n            for (int c = 0; c < m; c++) plain[r][c] = baseId(s.charAt(c));\n        }\n\n        int ans = 0;\n        for (int i = 0; i < m; i++) {\n            for (int j = i + 1; j < m; j++) {\n                for (int k = j + 1; k < m; k++) {\n                    long mask = 0L;\n                    for (int r = 0; r < n; r++) {\n                        int code = (spot[r][i] << 4) | (spot[r][j] << 2) | spot[r][k];\n                        mask |= (1L << code);\n                    }\n                    boolean ok = true;\n                    for (int r = 0; r < n; r++) {\n                        int code = (plain[r][i] << 4) | (plain[r][j] << 2) | plain[r][k];\n                        if (((mask >>> code) & 1L) != 0L) {\n                            ok = false;\n                            break;\n                        }\n                    }\n                    if (ok) ans++;\n                }\n            }\n        }\n\n        if (inFile.exists()) {\n            try (PrintWriter pw = new PrintWriter(new FileWriter(\"cownomics.out\"))) {\n                pw.println(ans);\n            }\n        } else {\n            System.out.println(ans);\n        }\n    }\n}\n"
+    }
+  },
+  "starterCode": {
+    "python": "import sys\n\ndef solve():\n    # Tip: Both stdin/stdout and cownomics.in / cownomics.out are supported!\n    tokens = sys.stdin.read().split()\n    if not tokens:\n        return\n    n, m = int(tokens[0]), int(tokens[1])\n    spotty = tokens[2:2 + n]\n    plain = tokens[2 + n:2 + 2 * n]\n    \n    # Count triples (i, j, k) with disjoint 3-character sets between spotty and plain cows\n    print(0)\n\nif __name__ == \"__main__\":\n    solve()\n",
+    "cpp": "#include <cstdint>\n#include <iostream>\n#include <string>\n#include <vector>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // Tip: Both cin/cout and cownomics.in / cownomics.out are supported!\n    int n, m;\n    if (!(cin >> n >> m)) return 0;\n    vector<string> spotty(n), plain(n);\n    for (int i = 0; i < n; i++) cin >> spotty[i];\n    for (int i = 0; i < n; i++) cin >> plain[i];\n    \n    // Encode A/C/G/T -> 0..3 and test all C(M, 3) triples using a 64-bit bitmask\n    cout << 0 << '\\n';\n    return 0;\n}\n",
+    "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // Tip: Both System.in/out and cownomics.in / cownomics.out are supported!\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        StringTokenizer st = new StringTokenizer(first);\n        int n = Integer.parseInt(st.nextToken());\n        int m = Integer.parseInt(st.nextToken());\n        String[] spotty = new String[n], plain = new String[n];\n        for (int i = 0; i < n; i++) spotty[i] = br.readLine().trim();\n        for (int i = 0; i < n; i++) plain[i] = br.readLine().trim();\n        \n        // Encode A/C/G/T -> 0..3 and test all C(M, 3) triples using a 64-bit bitmask\n        System.out.println(0);\n    }\n}\n"
+  }
+}
