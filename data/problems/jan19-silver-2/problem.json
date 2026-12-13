@@ -1,0 +1,84 @@
+{
+  "id": "jan19-silver-2",
+  "order": 27,
+  "cpid": 895,
+  "contest": "USACO 2019 January Contest",
+  "division": "Silver",
+  "number": 2,
+  "title": "Icy Perimeter",
+  "difficulty": "Normal",
+  "recommendedTag": "Day 28 — Grid Flood Fill & Iterative BFS/DFS",
+  "fileIo": {
+    "in": "perimeter.in",
+    "out": "perimeter.out"
+  },
+  "sourceUrl": "https://usaco.org/index.php?page=viewproblem2&cpid=895",
+  "resultsUrl": "https://usaco.org/index.php?page=jan19results",
+  "editorialUrl": "https://usaco.org/current/data/sol_perimeter_silver_jan19.html",
+  "guideModule": "Flood Fill",
+  "guideUrl": "https://usaco.guide/silver/flood-fill",
+  "credits": "Brian Dean",
+  "limits": {
+    "timeLimitCppMs": 2000,
+    "timeLimitPythonMs": 4000,
+    "timeLimitJavaMs": 4000,
+    "memoryLimitMb": 256
+  },
+  "tags": ["Flood Fill", "Iterative BFS / DFS", "Grid Graphs", "Connected Components"],
+  "whyItMatters": "In Cycle 4's Introduction to Graphs & Trees unit, Icy Perimeter is the quintessential Grid Flood Fill Silver-bridge problem. Beyond computing area and perimeter cleanly per cell, it teaches a critical real-contest lesson: with N = 1000 (up to 1,000,000 cells in a single blob), recursive DFS crashes with StackOverflowError / RecursionError, forcing you to write an iterative BFS or DFS!",
+  "statement": {
+    "paragraphs": [
+      "Farmer John's ice cream machine produces an N × N grid (1 ≤ N ≤ 1000) where each '#' character marks a 1 × 1 square cell of ice cream and each '.' marks empty space. Two '#' cells belong to the same connected \"blob\" if you can move between them by stepping orthogonally (north, south, east, or west) through adjacent '#' cells.",
+      "A blob's area is its total number of '#' cells, and its perimeter is the total length of its boundary with empty space (including any interior '.' holes AND the exterior edge of the N × N grid). Disconnected blobs nested inside another blob's hole count as separate blobs.",
+      "Find the blob with the LARGEST area. If multiple blobs tie for the maximum area, select the one with the SMALLEST perimeter among them, and output both its area and perimeter."
+    ],
+    "inputFormat": [
+      "The first line contains the integer N (1 ≤ N ≤ 1000).",
+      "Each of the next N lines contains N characters from {'#', '.'}. At least one '#' cell is guaranteed to exist.",
+      "Note: Both legacy USACO file I/O (perimeter.in / perimeter.out) and standard I/O (stdin / stdout) are supported in this arena."
+    ],
+    "outputFormat": [
+      "Output two space-separated integers: bestArea bestPerimeter."
+    ],
+    "sampleInput": "6\n##....\n....#.\n.#..#.\n.#####\n...###\n....##",
+    "sampleOutput": "13 22",
+    "sampleExplanation": [
+      {
+        "title": "Two Disconnected Blobs",
+        "detail": "The top-left component of two '#' cells has area 2 and perimeter 6. The larger component spanning rows 2–6 contains 13 '#' cells with 22 exposed unit edges touching either '.' cells or the outer grid boundary.",
+        "steps": "Blob 1: (area = 2, perim = 6)  |  Blob 2: (area = 13, perim = 22)  ⇒  output 13 22"
+      }
+    ]
+  },
+  "hints": [
+    {
+      "level": 1,
+      "title": "Compute Area and Perimeter Locally Per Cell",
+      "body": "You do NOT need any special hole-detection logic! A blob's perimeter is simply the sum over all '#' cells in that blob of how many of their 4 orthogonal sides touch either an empty '.' cell OR the outside border of the N × N grid. When visiting cell (r, c), increment area += 1 and check its 4 neighbors (nr, nc): if out of bounds or grid[nr][nc] == '.', increment perimeter += 1; otherwise if unvisited '#', mark visited and push onto your queue/stack!"
+    },
+    {
+      "level": 2,
+      "title": "Tie-Breaking & Main Scan Loop",
+      "body": "Initialize bestArea = 0, bestPerim = 0. Loop over every cell (r, c) in the N × N grid: whenever grid[r][c] == '#' and !visited[r][c], launch an iterative flood fill from (r, c) to compute (area, perim), then update best if area > bestArea || (area == bestArea && perim < bestPerim)."
+    },
+    {
+      "level": 3,
+      "title": "Avoid StackOverflow / RecursionError on 1000 × 1000 Grids!",
+      "body": "Test cases include a single 1000 × 1000 blob with 1,000,000 cells! Recursive DFS overflows the call stack in both Java and Python. Always use an explicit stack/queue (ArrayDeque in Java, vector/queue in C++, list/deque in Python) and mark visited[nr][nc] = true WHEN PUSHING (not when popping!) to prevent duplicate pushes and MLE/TLE. Bonus Python tip: flatten the grid into a 1D (N+2)×(N+2) bytearray padded with '.' so out-of-bounds checks vanish and 10⁶ cells finish in < 0.8s! Remember perimeter.in / perimeter.out on usaco.org."
+    }
+  ],
+  "editorial": {
+    "summary": "Scan all cells of the N × N grid; from each unvisited '#', run an iterative BFS/DFS (never recursive DFS, which overflows on 10⁶-cell components). Mark each cell visited upon pushing, increment area by 1 per popped cell, and add 1 to perimeter for each of its 4 orthogonal neighbors that is out of bounds or '.'. Track the maximum area, breaking ties by minimum perimeter.",
+    "complexity": "Time: O(N²)  |  Space: O(N²)",
+    "solutions": {
+      "python": "import os\nimport sys\n\ndef solve():\n    if os.path.exists(\"perimeter.in\"):\n        raw = open(\"perimeter.in\", \"rb\").read().split()\n    else:\n        raw = sys.stdin.read().encode(\"ascii\").split()\n    if not raw:\n        return\n    n = int(raw[0])\n    w = n + 2\n    grid = bytearray(b\".\" * (w * w))\n    for r in range(n):\n        start = (r + 1) * w + 1\n        grid[start:start + n] = raw[r + 1]\n\n    best_area = 0\n    best_perim = 0\n    stack = []\n    append = stack.append\n    pop = stack.pop\n\n    for r in range(1, n + 1):\n        row_off = r * w\n        for u in range(row_off + 1, row_off + n + 1):\n            if grid[u] == 35:  # '#'\n                grid[u] = 0\n                append(u)\n                area = 0\n                perim = 0\n                while stack:\n                    cur = pop()\n                    area += 1\n                    for nxt in (cur - w, cur + w, cur - 1, cur + 1):\n                        val = grid[nxt]\n                        if val == 35:\n                            grid[nxt] = 0\n                            append(nxt)\n                        elif val == 46:  # '.'\n                            perim += 1\n                if area > best_area or (area == best_area and perim < best_perim):\n                    best_area = area\n                    best_perim = perim\n\n    out = f\"{best_area} {best_perim}\\n\"\n    if os.path.exists(\"perimeter.in\"):\n        with open(\"perimeter.out\", \"w\") as f:\n            f.write(out)\n    else:\n        sys.stdout.write(out)\n\nif __name__ == \"__main__\":\n    solve()\n",
+      "cpp": "#include <cstdint>\n#include <cstdio>\n#include <iostream>\n#include <string>\n#include <vector>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    if (FILE* f = fopen(\"perimeter.in\", \"r\")) {\n        fclose(f);\n        freopen(\"perimeter.in\", \"r\", stdin);\n        freopen(\"perimeter.out\", \"w\", stdout);\n    }\n    int n;\n    if (!(cin >> n)) return 0;\n    vector<string> grid(n);\n    for (int i = 0; i < n; i++) cin >> grid[i];\n\n    vector<uint8_t> vis(n * n, 0);\n    vector<int> st;\n    st.reserve(n * n);\n    const int dr[4] = {-1, 1, 0, 0};\n    const int dc[4] = {0, 0, -1, 1};\n\n    int bestArea = 0, bestPerim = 0;\n    for (int r = 0; r < n; r++) {\n        for (int c = 0; c < n; c++) {\n            int start = r * n + c;\n            if (grid[r][c] != '#' || vis[start]) continue;\n            vis[start] = 1;\n            st.push_back(start);\n            int area = 0, perim = 0;\n            while (!st.empty()) {\n                int u = st.back();\n                st.pop_back();\n                int cr = u / n, cc = u % n;\n                area++;\n                for (int d = 0; d < 4; d++) {\n                    int nr = cr + dr[d], nc = cc + dc[d];\n                    if (nr < 0 || nr >= n || nc < 0 || nc >= n || grid[nr][nc] == '.') {\n                        perim++;\n                    } else {\n                        int v = nr * n + nc;\n                        if (!vis[v]) {\n                            vis[v] = 1;\n                            st.push_back(v);\n                        }\n                    }\n                }\n            }\n            if (area > bestArea || (area == bestArea && perim < bestPerim)) {\n                bestArea = area;\n                bestPerim = perim;\n            }\n        }\n    }\n    cout << bestArea << ' ' << bestPerim << '\\n';\n    return 0;\n}\n",
+      "java": "import java.io.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        File inFile = new File(\"perimeter.in\");\n        BufferedReader br = inFile.exists()\n            ? new BufferedReader(new FileReader(inFile))\n            : new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        int n = Integer.parseInt(first.trim());\n        char[][] grid = new char[n][];\n        for (int i = 0; i < n; i++) grid[i] = br.readLine().trim().toCharArray();\n\n        boolean[] vis = new boolean[n * n];\n        int[] stack = new int[n * n];\n        int[] dr = {-1, 1, 0, 0};\n        int[] dc = {0, 0, -1, 1};\n\n        int bestArea = 0, bestPerim = 0;\n        for (int r = 0; r < n; r++) {\n            for (int c = 0; c < n; c++) {\n                int start = r * n + c;\n                if (grid[r][c] != '#' || vis[start]) continue;\n                vis[start] = true;\n                int top = 0;\n                stack[top++] = start;\n                int area = 0, perim = 0;\n                while (top > 0) {\n                    int u = stack[--top];\n                    int cr = u / n, cc = u % n;\n                    area++;\n                    for (int d = 0; d < 4; d++) {\n                        int nr = cr + dr[d], nc = cc + dc[d];\n                        if (nr < 0 || nr >= n || nc < 0 || nc >= n || grid[nr][nc] == '.') {\n                            perim++;\n                        } else {\n                            int v = nr * n + nc;\n                            if (!vis[v]) {\n                                vis[v] = true;\n                                stack[top++] = v;\n                            }\n                        }\n                    }\n                }\n                if (area > bestArea || (area == bestArea && perim < bestPerim)) {\n                    bestArea = area;\n                    bestPerim = perim;\n                }\n            }\n        }\n\n        String out = bestArea + \" \" + bestPerim;\n        if (inFile.exists()) {\n            try (PrintWriter pw = new PrintWriter(new FileWriter(\"perimeter.out\"))) {\n                pw.println(out);\n            }\n        } else {\n            System.out.println(out);\n        }\n    }\n}\n"
+    }
+  },
+  "starterCode": {
+    "python": "import sys\n\ndef solve():\n    # Tip: Both stdin/stdout and perimeter.in / perimeter.out are supported!\n    tokens = sys.stdin.read().split()\n    if not tokens:\n        return\n    n = int(tokens[0])\n    grid = tokens[1:1 + n]\n    \n    # Use ITERATIVE BFS/DFS (never recursive DFS — N=1000 has up to 10^6 cells!)\n    print(\"0 0\")\n\nif __name__ == \"__main__\":\n    solve()\n",
+    "cpp": "#include <iostream>\n#include <string>\n#include <vector>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // Tip: Both cin/cout and perimeter.in / perimeter.out are supported!\n    int n;\n    if (!(cin >> n)) return 0;\n    vector<string> grid(n);\n    for (int i = 0; i < n; i++) cin >> grid[i];\n    \n    // Use ITERATIVE BFS/DFS (avoid recursion on 1000x1000 grids!)\n    cout << \"0 0\\n\";\n    return 0;\n}\n",
+    "java": "import java.io.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // Tip: Both System.in/out and perimeter.in / perimeter.out are supported!\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        int n = Integer.parseInt(first.trim());\n        char[][] grid = new char[n][];\n        for (int i = 0; i < n; i++) grid[i] = br.readLine().trim().toCharArray();\n        \n        // Use ITERATIVE BFS/DFS (avoid StackOverflowError on 1000x1000 grids!)\n        System.out.println(\"0 0\");\n    }\n}\n"
+  }
+}

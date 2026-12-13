@@ -1,0 +1,84 @@
+{
+  "id": "open18-bronze-3",
+  "order": 28,
+  "cpid": 833,
+  "contest": "USACO 2018 US Open Contest",
+  "division": "Bronze",
+  "number": 3,
+  "title": "Family Tree",
+  "difficulty": "Hard",
+  "recommendedTag": "Day 28 Bonus — Bronze Tree Traversal & LCA",
+  "fileIo": {
+    "in": "family.in",
+    "out": "family.out"
+  },
+  "sourceUrl": "https://usaco.org/index.php?page=viewproblem2&cpid=833",
+  "resultsUrl": "https://usaco.org/index.php?page=open18results",
+  "editorialUrl": "https://usaco.org/current/data/sol_family_bronze_open18.html",
+  "guideModule": "Introduction to Graphs",
+  "guideUrl": "https://usaco.guide/bronze/intro-graphs",
+  "credits": "Brian Dean",
+  "limits": {
+    "timeLimitCppMs": 2000,
+    "timeLimitPythonMs": 4000,
+    "timeLimitJavaMs": 4000,
+    "memoryLimitMb": 256
+  },
+  "tags": ["Trees", "LCA", "HashMap", "Casework"],
+  "whyItMatters": "Bonus Bronze Tree-Traversal Challenge: Each cow has at most one mother, so the maternal lineage is a rooted forest! Storing child → mother in a Map<String, String> and walking upward from both query cows to find their Lowest Common Ancestor (LCA) distances (dA, dB) cleanly classifies every possible relationship — SIBLINGS, direct (great-...)-grand-mother, (great-...)-aunt, COUSINS, or NOT RELATED — without messy recursion.",
+  "statement": {
+    "paragraphs": [
+      "Farmer John has N (1 ≤ N ≤ 100) maternal lineage records of the form \"X Y\", meaning cow X is the mother of cow Y. Every cow has at most one mother, and there are no cycles. Given two distinct query cows A and B on the first line, determine their exact family relationship.",
+      "The possible classifications (letting E be the older/higher-generation cow and Y be the younger/lower-generation cow when one is an ancestor or aunt of the other) are:",
+      "• \"SIBLINGS\" — A and B have the exact same mother.\n• \"E is the mother of Y\" (distance 1), \"E is the grand-mother of Y\" (distance 2), \"E is the great-grand-mother of Y\" (distance 3), \"E is the great-great-grand-mother of Y\" (distance 4), etc. — when E is a direct ancestor of Y.\n• \"E is the aunt of Y\" (E is a child of Y's grand-mother), \"E is the great-aunt of Y\" (child of Y's great-grand-mother), \"E is the great-great-aunt of Y\", etc. — when E is a sister of a direct ancestor of Y (not an ancestor or sibling of Y).\n• \"COUSINS\" — A and B share a common ancestor, but none of the above apply.\n• \"NOT RELATED\" — A and B share no common ancestor at all."
+    ],
+    "inputFormat": [
+      "The first line contains N (1 ≤ N ≤ 100) followed by the names of two query cows (uppercase strings of length ≤ 10).",
+      "Each of the next N lines contains two cow names X and Y, specifying that X is the mother of Y.",
+      "Note: Both legacy USACO file I/O (family.in / family.out) and standard I/O (stdin / stdout) are supported in this arena."
+    ],
+    "outputFormat": [
+      "Print a single line describing the exact relationship between the two query cows."
+    ],
+    "sampleInput": "7 AA BB\nMOTHER AA\nGGMOTHER BB\nMOTHER SISTER\nGMOTHER MOTHER\nGMOTHER AUNT\nAUNT COUSIN\nGGMOTHER GMOTHER",
+    "sampleOutput": "BB is the great-aunt of AA",
+    "sampleExplanation": [
+      {
+        "title": "LCA Distance Classification",
+        "detail": "Walking upward from AA gives AA (0) → MOTHER (1) → GMOTHER (2) → GGMOTHER (3). Walking upward from BB gives BB (0) → GGMOTHER (1). Their Lowest Common Ancestor is GGMOTHER with distances d(AA) = 3 and d(BB) = 1: since BB is 1 step below AA's 3rd ancestor (great-grand-mother), BB is the great-aunt of AA.",
+        "steps": "LCA = GGMOTHER  |  d(AA) = 3, d(BB) = 1  ⇒  (3 − 2 = 1 \"great-\") → \"BB is the great-aunt of AA\""
+      }
+    ]
+  },
+  "hints": [
+    {
+      "level": 1,
+      "title": "Store Child → Mother in a HashMap (Parent Pointers!)",
+      "body": "Each cow has at most one mother! Instead of building a full adjacency list, simply store mother[Y] = X for each input line \"X Y\". Now moving up one generation from any cow is just cur = mother.get(cur)!"
+    },
+    {
+      "level": 2,
+      "title": "Find the Lowest Common Ancestor (LCA) & Distances (dA, dB)",
+      "body": "Walk upward from cow A starting at distance 0 (recording ancA[cur] = dA for cur = A, mother[A], mother[mother[A]], …). Next, walk upward from cow B with dB = 0, 1, 2, … until you hit a cow present in ancA — that very first hit is their Lowest Common Ancestor (LCA), with distances dA = ancA[lca] and dB! If B reaches the root without ever hitting ancA, output \"NOT RELATED\"."
+    },
+    {
+      "level": 3,
+      "title": "Classify Every (dA, dB) Pair Cleanly (Watch Order of Names!)",
+      "body": "Once you have (dA, dB) to the LCA, check the 4 cases: (1) dA == 1 && dB == 1 → \"SIBLINGS\". (2) min(dA, dB) == 0 → direct ancestor! Let elder be the one with distance 0, younger have distance d = max(dA, dB): d=1 gives \"mother\", d=2 gives \"grand-mother\", d≥3 gives (d−2)×\"great-\" + \"grand-mother\". (3) min(dA, dB) == 1 → aunt! Let elder be the one with distance 1, younger have distance d = max(dA, dB) ≥ 2: (d−2)×\"great-\" + \"aunt\". (4) Otherwise (dA ≥ 2 && dB ≥ 2) → \"COUSINS\"! Watch out: EITHER cow A or cow B can be the elder one! Remember family.in / family.out on usaco.org."
+    }
+  ],
+  "editorial": {
+    "summary": "Map every child Y to its mother X. Walk upward from cow A recording ancestor → distance, then walk upward from cow B until hitting the first common ancestor (LCA) with distances (dA, dB). If none exists, output NOT RELATED; otherwise classify directly from (dA, dB): (1,1) → SIBLINGS, min=0 → (great-…)-grand-mother / mother, min=1 → (great-…)-aunt, and both ≥ 2 → COUSINS.",
+    "complexity": "Time: O(N)  |  Space: O(N)",
+    "solutions": {
+      "python": "import os\nimport sys\n\ndef solve():\n    if os.path.exists(\"family.in\"):\n        tokens = open(\"family.in\").read().split()\n    else:\n        tokens = sys.stdin.read().split()\n    if not tokens:\n        return\n    n = int(tokens[0])\n    cow_a, cow_b = tokens[1], tokens[2]\n    mother = {}\n    idx = 3\n    for _ in range(n):\n        x, y = tokens[idx], tokens[idx + 1]\n        idx += 2\n        mother[y] = x\n\n    anc_a = {}\n    cur = cow_a\n    dist = 0\n    while cur is not None:\n        anc_a[cur] = dist\n        cur = mother.get(cur)\n        dist += 1\n\n    cur = cow_b\n    d_b = 0\n    lca = None\n    while cur is not None:\n        if cur in anc_a:\n            lca = cur\n            break\n        cur = mother.get(cur)\n        d_b += 1\n\n    if lca is None:\n        ans = \"NOT RELATED\"\n    else:\n        d_a = anc_a[lca]\n        if d_a == 1 and d_b == 1:\n            ans = \"SIBLINGS\"\n        elif d_a == 0 or d_b == 0:\n            elder, younger, d = (cow_a, cow_b, d_b) if d_a == 0 else (cow_b, cow_a, d_a)\n            if d == 1:\n                rel = \"mother\"\n            else:\n                rel = \"great-\" * (d - 2) + \"grand-mother\"\n            ans = f\"{elder} is the {rel} of {younger}\"\n        elif d_a == 1 or d_b == 1:\n            elder, younger, d = (cow_a, cow_b, d_b) if d_a == 1 else (cow_b, cow_a, d_a)\n            rel = \"great-\" * (d - 2) + \"aunt\"\n            ans = f\"{elder} is the {rel} of {younger}\"\n        else:\n            ans = \"COUSINS\"\n\n    if os.path.exists(\"family.in\"):\n        with open(\"family.out\", \"w\") as f:\n            f.write(ans + \"\\n\")\n    else:\n        print(ans)\n\nif __name__ == \"__main__\":\n    solve()\n",
+      "cpp": "#include <cstdio>\n#include <iostream>\n#include <string>\n#include <unordered_map>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    if (FILE* f = fopen(\"family.in\", \"r\")) {\n        fclose(f);\n        freopen(\"family.in\", \"r\", stdin);\n        freopen(\"family.out\", \"w\", stdout);\n    }\n    int n;\n    string cowA, cowB;\n    if (!(cin >> n >> cowA >> cowB)) return 0;\n    unordered_map<string, string> mother;\n    for (int i = 0; i < n; i++) {\n        string x, y;\n        cin >> x >> y;\n        mother[y] = x;\n    }\n\n    unordered_map<string, int> ancA;\n    string cur = cowA;\n    for (int d = 0;; d++) {\n        ancA[cur] = d;\n        auto it = mother.find(cur);\n        if (it == mother.end()) break;\n        cur = it->second;\n    }\n\n    cur = cowB;\n    int dA = -1, dB = 0;\n    for (;; dB++) {\n        auto hit = ancA.find(cur);\n        if (hit != ancA.end()) {\n            dA = hit->second;\n            break;\n        }\n        auto it = mother.find(cur);\n        if (it == mother.end()) break;\n        cur = it->second;\n    }\n\n    if (dA == -1) {\n        cout << \"NOT RELATED\\n\";\n    } else if (dA == 1 && dB == 1) {\n        cout << \"SIBLINGS\\n\";\n    } else if (dA == 0 || dB == 0) {\n        string elder = (dA == 0) ? cowA : cowB;\n        string younger = (dA == 0) ? cowB : cowA;\n        int d = (dA == 0) ? dB : dA;\n        string rel = (d == 1) ? \"mother\" : \"grand-mother\";\n        for (int i = 0; i < d - 2; i++) rel = \"great-\" + rel;\n        cout << elder << \" is the \" << rel << \" of \" << younger << '\\n';\n    } else if (dA == 1 || dB == 1) {\n        string elder = (dA == 1) ? cowA : cowB;\n        string younger = (dA == 1) ? cowB : cowA;\n        int d = (dA == 1) ? dB : dA;\n        string rel = \"aunt\";\n        for (int i = 0; i < d - 2; i++) rel = \"great-\" + rel;\n        cout << elder << \" is the \" << rel << \" of \" << younger << '\\n';\n    } else {\n        cout << \"COUSINS\\n\";\n    }\n    return 0;\n}\n",
+      "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        File inFile = new File(\"family.in\");\n        BufferedReader br = inFile.exists()\n            ? new BufferedReader(new FileReader(inFile))\n            : new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        StringTokenizer st = new StringTokenizer(first);\n        int n = Integer.parseInt(st.nextToken());\n        String cowA = st.nextToken();\n        String cowB = st.nextToken();\n\n        Map<String, String> mother = new HashMap<>();\n        for (int i = 0; i < n; i++) {\n            st = new StringTokenizer(br.readLine());\n            String x = st.nextToken();\n            String y = st.nextToken();\n            mother.put(y, x);\n        }\n\n        Map<String, Integer> ancA = new HashMap<>();\n        String cur = cowA;\n        for (int d = 0; cur != null; d++) {\n            ancA.put(cur, d);\n            cur = mother.get(cur);\n        }\n\n        cur = cowB;\n        int dA = -1, dB = 0;\n        while (cur != null) {\n            if (ancA.containsKey(cur)) {\n                dA = ancA.get(cur);\n                break;\n            }\n            cur = mother.get(cur);\n            dB++;\n        }\n\n        String ans;\n        if (dA == -1) {\n            ans = \"NOT RELATED\";\n        } else if (dA == 1 && dB == 1) {\n            ans = \"SIBLINGS\";\n        } else if (dA == 0 || dB == 0) {\n            String elder = (dA == 0) ? cowA : cowB;\n            String younger = (dA == 0) ? cowB : cowA;\n            int d = (dA == 0) ? dB : dA;\n            StringBuilder rel = new StringBuilder();\n            if (d == 1) {\n                rel.append(\"mother\");\n            } else {\n                for (int i = 0; i < d - 2; i++) rel.append(\"great-\");\n                rel.append(\"grand-mother\");\n            }\n            ans = elder + \" is the \" + rel + \" of \" + younger;\n        } else if (dA == 1 || dB == 1) {\n            String elder = (dA == 1) ? cowA : cowB;\n            String younger = (dA == 1) ? cowB : cowA;\n            int d = (dA == 1) ? dB : dA;\n            StringBuilder rel = new StringBuilder();\n            for (int i = 0; i < d - 2; i++) rel.append(\"great-\");\n            rel.append(\"aunt\");\n            ans = elder + \" is the \" + rel + \" of \" + younger;\n        } else {\n            ans = \"COUSINS\";\n        }\n\n        if (inFile.exists()) {\n            try (PrintWriter pw = new PrintWriter(new FileWriter(\"family.out\"))) {\n                pw.println(ans);\n            }\n        } else {\n            System.out.println(ans);\n        }\n    }\n}\n"
+    }
+  },
+  "starterCode": {
+    "python": "import sys\n\ndef solve():\n    # Tip: Both stdin/stdout and family.in / family.out are supported!\n    tokens = sys.stdin.read().split()\n    if not tokens:\n        return\n    n = int(tokens[0])\n    cow_a, cow_b = tokens[1], tokens[2]\n    mother = {}\n    for i in range(n):\n        x, y = tokens[3 + 2 * i], tokens[4 + 2 * i]\n        mother[y] = x\n    \n    # Walk upward from cow_a and cow_b to find their LCA distances (d_a, d_b)\n    print(\"NOT RELATED\")\n\nif __name__ == \"__main__\":\n    solve()\n",
+    "cpp": "#include <iostream>\n#include <string>\n#include <unordered_map>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // Tip: Both cin/cout and family.in / family.out are supported!\n    int n;\n    string cowA, cowB;\n    if (!(cin >> n >> cowA >> cowB)) return 0;\n    unordered_map<string, string> mother;\n    for (int i = 0; i < n; i++) {\n        string x, y;\n        cin >> x >> y;\n        mother[y] = x;\n    }\n    \n    // Walk upward from cowA and cowB to find their LCA distances (dA, dB)\n    cout << \"NOT RELATED\\n\";\n    return 0;\n}\n",
+    "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // Tip: Both System.in/out and family.in / family.out are supported!\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        StringTokenizer st = new StringTokenizer(first);\n        int n = Integer.parseInt(st.nextToken());\n        String cowA = st.nextToken(), cowB = st.nextToken();\n        Map<String, String> mother = new HashMap<>();\n        for (int i = 0; i < n; i++) {\n            st = new StringTokenizer(br.readLine());\n            String x = st.nextToken(), y = st.nextToken();\n            mother.put(y, x);\n        }\n        \n        // Walk upward from cowA and cowB to find their LCA distances (dA, dB)\n        System.out.println(\"NOT RELATED\");\n    }\n}\n"
+  }
+}
