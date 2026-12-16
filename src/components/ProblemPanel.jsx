@@ -120,9 +120,16 @@ export default function ProblemPanel({
               <div className="problem-meta-row">
                 <span>{problem.contest}</span>
                 <span>•</span>
-                <span>Problem {problem.number}</span>
+                <span>
+                  {problem.contest?.startsWith('CSES')
+                    ? `Task ${problem.number}`
+                    : `Problem ${problem.number}`}
+                </span>
                 <span>•</span>
-                <span>{problem.testCount} Official Test Cases</span>
+                <span>
+                  {problem.testCount}{' '}
+                  {problem.contest?.startsWith('CSES') ? 'Test Cases' : 'Official Test Cases'}
+                </span>
                 {problem.difficulty && (
                   <span
                     className={`diff-badge diff-${problem.difficulty.toLowerCase()}`}

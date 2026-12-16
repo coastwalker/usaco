@@ -76,7 +76,7 @@ export default function Header({
                 : 'Problem List'}
             </span>
             <span className="solved-counter-chip">
-              {solvedCount}/{problems.length || 28}
+              {solvedCount}/{problems.length || 30}
             </span>
           </button>
 
@@ -158,9 +158,9 @@ export default function Header({
             target="_blank"
             rel="noreferrer"
             className="icon-btn bordered"
-            title="Open original problem on usaco.org"
+            title={`Open original problem on ${activeProblem.sourceUrl.includes('cses.fi') ? 'cses.fi' : 'usaco.org'}`}
           >
-            <span>usaco.org</span>
+            <span>{activeProblem.sourceUrl.includes('cses.fi') ? 'cses.fi' : 'usaco.org'}</span>
             <ExternalLink size={13} />
           </a>
         )}

@@ -1,0 +1,75 @@
+{
+  "id": "cses-1624",
+  "order": 29,
+  "cpid": 1624,
+  "contest": "CSES Problem Set",
+  "division": "Bronze",
+  "number": 1624,
+  "title": "Chessboard and Queens",
+  "difficulty": "Normal",
+  "recommendedTag": "Cycle 5 — Recursion & Backtracking (CSES 1624)",
+  "sourceUrl": "https://cses.fi/problemset/task/1624",
+  "guideModule": "Complete Search with Recursion",
+  "guideUrl": "https://usaco.guide/bronze/complete-rec",
+  "credits": "CSES / USACO Guide Bronze",
+  "limits": {
+    "timeLimitCppMs": 2000,
+    "timeLimitPythonMs": 4000,
+    "timeLimitJavaMs": 4000,
+    "memoryLimitMb": 512
+  },
+  "tags": ["Backtracking", "Recursion", "Complete Search", "CSES"],
+  "whyItMatters": "Cycle 5, Topic 1 — Complete Search with Recursion & Backtracking: Chessboard and Queens is the classic USACO Bronze backtracking benchmark. While 8! column permutations can brute-force an 8 × 8 board, implementing true row-by-row recursive backtracking teaches you to maintain O(1) conflict-tracking state arrays, prune invalid branches immediately, and cleanly undo state changes upon returning.",
+  "statement": {
+    "paragraphs": [
+      "You are given an 8 × 8 chessboard where each square is either free ('.') or reserved ('*'). Your task is to count the number of valid ways to place 8 queens on the board so that no two queens attack each other (no two share the same row, column, or diagonal) and no queen sits on a reserved square.",
+      "Note that reserved ('*') squares only prevent placing a queen on that square — they do NOT block queens from attacking each other across them."
+    ],
+    "inputFormat": [
+      "The input consists of 8 lines, each containing an 8-character string of '.' (free square) and '*' (reserved square)."
+    ],
+    "outputFormat": [
+      "Print a single integer: the total number of valid 8-queen placements."
+    ],
+    "sampleInput": "........\n........\n..*.....\n........\n........\n.....**.\n...*....\n........",
+    "sampleOutput": "65",
+    "sampleExplanation": [
+      {
+        "title": "Pruning From 92 Unconstrained Solutions to 65",
+        "detail": "An empty 8 × 8 chessboard has 92 valid 8-queen arrangements. Four reserved squares eliminate 27 of those arrangements, leaving 65 valid placements.",
+        "steps": "Row 0 → Row 1 → … → Row 7  |  Prune if board[r][c] == '*' or col[c] or diag1[r+c] or diag2[r-c+7]  ⇒  65 ways"
+      }
+    ]
+  },
+  "hints": [
+    {
+      "level": 1,
+      "title": "Place Exactly One Queen Per Row (Depth 0..7)",
+      "body": "Since 8 queens must occupy 8 distinct rows, write a recursive function search(row) that tries placing one queen in column c = 0..7 of the current row. When row == 8, you have placed all 8 queens validly — increment your answer counter and return!"
+    },
+    {
+      "level": 2,
+      "title": "Track Columns & Both Diagonals in O(1) State Arrays",
+      "body": "Maintain three boolean arrays: col[8] (column c occupied), diag1[15] (anti-diagonal where r + c is constant, in 0..14), and diag2[15] (main diagonal where r − c is constant, shifted by +7 into r − c + 7 ∈ 0..14). Before recursing on (row, c), check board[row][c] == '.' and all three arrays are false!"
+    },
+    {
+      "level": 3,
+      "title": "The Backtracking Invariant — Mark, Recurse, Undo!",
+      "body": "Whenever square (row, c) is safe: (1) mark col[c] = diag1[row + c] = diag2[row - c + 7] = true; (2) call search(row + 1); (3) immediately UNDO all three marks back to false before trying the next column c + 1! Because invalid squares are pruned immediately, the search visits far fewer than 8! = 40,320 states and finishes in under 1 ms."
+    }
+  ],
+  "editorial": {
+    "summary": "Place one queen per row via recursive backtracking from row 0 to row 7. Track occupied columns (c), anti-diagonals (r + c), and main diagonals (r − c + 7) in boolean arrays to prune reserved or attacked squares in O(1) time, marking before recursing and cleanly unmarking on return.",
+    "complexity": "Time: O(N!) with heavy pruning (< 2,100 recursive calls for N = 8)  |  Space: O(N)",
+    "solutions": {
+      "python": "import sys\n\ndef solve():\n    board = [line.strip() for line in sys.stdin.read().splitlines() if line.strip()]\n    if len(board) < 8:\n        return\n\n    col = [False] * 8\n    diag1 = [False] * 15  # r + c\n    diag2 = [False] * 15  # r - c + 7\n\n    def backtrack(r):\n        if r == 8:\n            return 1\n        ways = 0\n        row = board[r]\n        for c in range(8):\n            if row[c] == \".\" and not col[c] and not diag1[r + c] and not diag2[r - c + 7]:\n                col[c] = diag1[r + c] = diag2[r - c + 7] = True\n                ways += backtrack(r + 1)\n                col[c] = diag1[r + c] = diag2[r - c + 7] = False\n        return ways\n\n    print(backtrack(0))\n\nif __name__ == \"__main__\":\n    solve()\n",
+      "cpp": "#include <iostream>\n#include <string>\n#include <vector>\nusing namespace std;\n\nstring board[8];\nbool colUsed[8], diag1[15], diag2[15];\nint ans = 0;\n\nvoid backtrack(int r) {\n    if (r == 8) {\n        ans++;\n        return;\n    }\n    for (int c = 0; c < 8; c++) {\n        if (board[r][c] == '.' && !colUsed[c] && !diag1[r + c] && !diag2[r - c + 7]) {\n            colUsed[c] = diag1[r + c] = diag2[r - c + 7] = true;\n            backtrack(r + 1);\n            colUsed[c] = diag1[r + c] = diag2[r - c + 7] = false;\n        }\n    }\n}\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    for (int i = 0; i < 8; i++) {\n        if (!(cin >> board[i])) return 0;\n    }\n    backtrack(0);\n    cout << ans << '\\n';\n    return 0;\n}\n",
+      "java": "import java.io.*;\n\npublic class Main {\n    static char[][] board = new char[8][];\n    static boolean[] col = new boolean[8];\n    static boolean[] diag1 = new boolean[15]; // r + c\n    static boolean[] diag2 = new boolean[15]; // r - c + 7\n    static int ans = 0;\n\n    static void backtrack(int r) {\n        if (r == 8) {\n            ans++;\n            return;\n        }\n        for (int c = 0; c < 8; c++) {\n            if (board[r][c] == '.' && !col[c] && !diag1[r + c] && !diag2[r - c + 7]) {\n                col[c] = diag1[r + c] = diag2[r - c + 7] = true;\n                backtrack(r + 1);\n                col[c] = diag1[r + c] = diag2[r - c + 7] = false;\n            }\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        for (int i = 0; i < 8; i++) {\n            String line = br.readLine();\n            if (line == null) return;\n            board[i] = line.trim().toCharArray();\n        }\n        backtrack(0);\n        System.out.println(ans);\n    }\n}\n"
+    }
+  },
+  "starterCode": {
+    "python": "import sys\n\ndef solve():\n    board = [line.strip() for line in sys.stdin.read().splitlines() if line.strip()]\n    if len(board) < 8:\n        return\n    \n    # Implement recursive row-by-row backtracking with col, diag1 (r+c), diag2 (r-c+7)\n    print(0)\n\nif __name__ == \"__main__\":\n    solve()\n",
+    "cpp": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    string board[8];\n    for (int i = 0; i < 8; i++) {\n        if (!(cin >> board[i])) return 0;\n    }\n    \n    // Implement recursive row-by-row backtracking with col, diag1 (r+c), diag2 (r-c+7)\n    cout << 0 << '\\n';\n    return 0;\n}\n",
+    "java": "import java.io.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        char[][] board = new char[8][];\n        for (int i = 0; i < 8; i++) {\n            String line = br.readLine();\n            if (line == null) return;\n            board[i] = line.trim().toCharArray();\n        }\n        \n        // Implement recursive row-by-row backtracking with col, diag1 (r+c), diag2 (r-c+7)\n        System.out.println(0);\n    }\n}\n"
+  }
+}

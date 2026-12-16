@@ -142,7 +142,8 @@ export default function ProblemDrawer({
 
                   <div className="drawer-item-meta">
                     <span>
-                      {p.contest.replace('USACO ', '').replace(' Contest', '')} • Prob {p.number}
+                      {p.contest.replace('USACO ', '').replace(' Contest', '')} •{' '}
+                      {p.contest.startsWith('CSES') ? `Task ${p.number}` : `Prob ${p.number}`}
                     </span>
                     {p.guideModule && (
                       <>

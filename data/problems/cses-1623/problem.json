@@ -1,0 +1,76 @@
+{
+  "id": "cses-1623",
+  "order": 30,
+  "cpid": 1623,
+  "contest": "CSES Problem Set",
+  "division": "Bronze",
+  "number": 1623,
+  "title": "Apple Division",
+  "difficulty": "Easy",
+  "recommendedTag": "Cycle 5 Warmup — Subset Recursion (CSES 1623)",
+  "sourceUrl": "https://cses.fi/problemset/task/1623",
+  "guideModule": "Complete Search with Recursion",
+  "guideUrl": "https://usaco.guide/bronze/complete-rec",
+  "credits": "CSES / USACO Guide Bronze",
+  "limits": {
+    "timeLimitCppMs": 2000,
+    "timeLimitPythonMs": 4000,
+    "timeLimitJavaMs": 4000,
+    "memoryLimitMb": 512
+  },
+  "tags": ["Recursion", "Subset Search", "Bitmasking", "64-bit Integers", "CSES"],
+  "whyItMatters": "Optional 10-Minute Subset-Recursion Warmup (CSES 1623): With N ≤ 20 apples and weights up to 10⁹, greedy heuristics fail (e.g., [8, 7, 6, 5, 4]), whereas binary-choice recursion (include apple i in Group 1 vs Group 2) explores all 2^N ≤ 1,048,576 partitions cleanly — while testing 64-bit integer hygiene since total weight reaches 2 × 10¹⁰.",
+  "statement": {
+    "paragraphs": [
+      "You have n apples (1 ≤ n ≤ 20) with known integer weights p₁, p₂, …, pₙ (1 ≤ pᵢ ≤ 10⁹).",
+      "Partition the apples into two groups (a group may be empty) so that the absolute difference between the total weights of the two groups is as small as possible, and output that minimum difference."
+    ],
+    "inputFormat": [
+      "The first line contains a single integer n (1 ≤ n ≤ 20).",
+      "The second line contains n space-separated integers p₁, p₂, …, pₙ (1 ≤ pᵢ ≤ 10⁹)."
+    ],
+    "outputFormat": [
+      "Print a single integer: the minimum possible absolute difference between the sums of the two groups."
+    ],
+    "sampleInput": "5\n3 2 7 4 1",
+    "sampleOutput": "1",
+    "sampleExplanation": [
+      {
+        "title": "Optimal Partition",
+        "detail": "Putting weights {2, 3, 4} into Group 1 (sum = 9) and {1, 7} into Group 2 (sum = 8) achieves |9 − 8| = 1, which is optimal since the total weight 17 is odd.",
+        "steps": "Group 1 = {2, 3, 4} (sum 9)  |  Group 2 = {1, 7} (sum 8)  ⇒  |9 − 8| = 1"
+      }
+    ]
+  },
+  "hints": [
+    {
+      "level": 1,
+      "title": "Why Greedy Fails & Why N ≤ 20 Screams 2^N Recursion",
+      "body": "Sorting largest-first and always putting the next apple in the lighter group fails on [8, 7, 6, 5, 4] (greedy gives {8, 5, 4}=17 vs {7, 6}=13 → diff 4, whereas {8, 7}=15 vs {6, 5, 4}=15 → diff 0!). Because N ≤ 20, there are only 2²⁰ = 1,048,576 subsets — small enough to try every partition!"
+    },
+    {
+      "level": 2,
+      "title": "Two-Branch Subset Recursion (Plus Symmetry Halving!)",
+      "body": "Write dfs(i, sum1, sum2) — or even cleaner, track only the signed difference diff = sum1 − sum2! At index i, branch into dfs(i + 1, diff + p[i]) (put apple i in Group 1) and dfs(i + 1, diff − p[i]) (put apple i in Group 2), returning abs(diff) when i == n. Even better: since swapping Group 1 and Group 2 gives the same |diff|, fixing apple 0 in Group 1 via dfs(1, p[0]) cuts the search tree in HALF (2¹⁹ = 524,288 leaves)!"
+    },
+    {
+      "level": 3,
+      "title": "64-Bit Overflow Alert (C++ & Java)",
+      "body": "Each apple weighs up to 10⁹, so with 20 apples a group sum can reach 2 × 10¹⁰ — far beyond the 32-bit signed int limit (~2.1 × 10⁹)! Store weights, running sums/differences, and the answer in long long (C++) or long (Java)."
+    }
+  ],
+  "editorial": {
+    "summary": "Explore every binary assignment of apples to Group 1 vs Group 2 with 64-bit integer arithmetic: dfs(i, diff) branches into adding or subtracting p[i] and returns |diff| at i == n. Anchoring apple 0 in Group 1 via dfs(1, p[0]) exploits group symmetry to halve work to 2^(N−1) leaves.",
+    "complexity": "Time: O(2^N)  |  Space: O(N)",
+    "solutions": {
+      "python": "import sys\n\ndef solve():\n    data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    n = data[0]\n    p = data[1:1 + n]\n\n    def dfs(i, diff):\n        if i == n:\n            return abs(diff)\n        a = dfs(i + 1, diff + p[i])\n        b = dfs(i + 1, diff - p[i])\n        return a if a < b else b\n\n    print(dfs(1, p[0]))\n\nif __name__ == \"__main__\":\n    solve()\n",
+      "cpp": "#include <algorithm>\n#include <cmath>\n#include <iostream>\n#include <vector>\nusing namespace std;\n\nint n;\nvector<long long> p;\n\nlong long dfs(int i, long long diff) {\n    if (i == n) return llabs(diff);\n    return min(dfs(i + 1, diff + p[i]), dfs(i + 1, diff - p[i]));\n}\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    if (!(cin >> n)) return 0;\n    p.resize(n);\n    for (int i = 0; i < n; i++) cin >> p[i];\n    cout << dfs(1, p[0]) << '\\n';\n    return 0;\n}\n",
+      "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    static int n;\n    static long[] p;\n\n    static long dfs(int i, long diff) {\n        if (i == n) return Math.abs(diff);\n        return Math.min(dfs(i + 1, diff + p[i]), dfs(i + 1, diff - p[i]));\n    }\n\n    public static void main(String[] args) throws Exception {\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        n = Integer.parseInt(first.trim());\n        p = new long[n];\n        StringTokenizer st = new StringTokenizer(br.readLine());\n        for (int i = 0; i < n; i++) p[i] = Long.parseLong(st.nextToken());\n        System.out.println(dfs(1, p[0]));\n    }\n}\n"
+    }
+  },
+  "starterCode": {
+    "python": "import sys\n\ndef solve():\n    data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    n = data[0]\n    weights = data[1:1 + n]\n    \n    # Try all 2^n subsets recursively (or anchor weights[0] for 2^(n-1) symmetry!)\n    print(0)\n\nif __name__ == \"__main__\":\n    solve()\n",
+    "cpp": "#include <algorithm>\n#include <cmath>\n#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int n;\n    if (!(cin >> n)) return 0;\n    vector<long long> p(n);\n    for (int i = 0; i < n; i++) cin >> p[i];\n    \n    // Try all 2^n partitions using 64-bit long long sums\n    cout << 0 << '\\n';\n    return 0;\n}\n",
+    "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        int n = Integer.parseInt(first.trim());\n        long[] p = new long[n];\n        StringTokenizer st = new StringTokenizer(br.readLine());\n        for (int i = 0; i < n; i++) p[i] = Long.parseLong(st.nextToken());\n        \n        // Try all 2^n partitions using 64-bit long sums\n        System.out.println(0L);\n    }\n}\n"
+  }
+}
