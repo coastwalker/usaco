@@ -1,0 +1,84 @@
+{
+  "id": "open18-bronze-1",
+  "order": 31,
+  "cpid": 831,
+  "contest": "USACO 2018 US Open Contest",
+  "division": "Bronze",
+  "number": 1,
+  "title": "Team Tic Tac Toe",
+  "difficulty": "Easy",
+  "recommendedTag": "Cycle 5 — Simulation & Grid Manipulation",
+  "fileIo": {
+    "in": "tttt.in",
+    "out": "tttt.out"
+  },
+  "sourceUrl": "https://usaco.org/index.php?page=viewproblem2&cpid=831",
+  "resultsUrl": "https://usaco.org/index.php?page=open18results",
+  "editorialUrl": "https://usaco.org/current/data/sol_tttt_bronze_open18.html",
+  "guideModule": "Simulation",
+  "guideUrl": "https://usaco.guide/bronze/simulation",
+  "credits": "Brian Dean",
+  "limits": {
+    "timeLimitCppMs": 2000,
+    "timeLimitPythonMs": 4000,
+    "timeLimitJavaMs": 4000,
+    "memoryLimitMb": 256
+  },
+  "tags": ["Simulation", "Grid", "Sets", "Deduplication"],
+  "whyItMatters": "Cycle 5, Topic 2 — Simulation & Array/Grid Manipulation: Board-checking problems are a staple of USACO Bronze. Team Tic Tac Toe reinforces two crucial contest habits: cleanly extracting all 8 winning lines (3 rows, 3 columns, 2 diagonals) without copy-paste bugs, and avoiding double-counting when the same cow or two-cow team wins along multiple lines.",
+  "statement": {
+    "paragraphs": [
+      "Farmer John's 26 cows each have a distinct uppercase initial from 'A' to 'Z'. They play a multi-cow variant of tic-tac-toe on a 3 × 3 board where every square is claimed by one cow and labeled with her letter.",
+      "An individual cow claims victory if she occupies all 3 squares of any row, column, or diagonal. A two-cow team claims victory if all 3 squares of any row, column, or diagonal belong exclusively to those two cows AND BOTH cows appear at least once on that line (a line filled by just one cow does NOT count as a two-cow team win).",
+      "Compute two counts: (1) how many distinct individual cows can claim victory, and (2) how many distinct unordered two-cow teams can claim victory. A single square on the board may contribute to multiple winning claims."
+    ],
+    "inputFormat": [
+      "The input consists of 3 lines, each containing 3 uppercase letters in 'A'..'Z' representing the completed 3 × 3 board.",
+      "Note: Both legacy USACO file I/O (tttt.in / tttt.out) and standard I/O (stdin / stdout) are supported in this arena."
+    ],
+    "outputFormat": [
+      "Line 1: the number of distinct individual cows who can claim victory.",
+      "Line 2: the number of distinct two-cow teams who can claim victory."
+    ],
+    "sampleInput": "COW\nXXO\nABC",
+    "sampleOutput": "0\n2",
+    "sampleExplanation": [
+      {
+        "title": "Checking All 8 Lines",
+        "detail": "No row, column, or diagonal has 3 identical letters, so 0 individual cows win. Two distinct two-cow teams win: {C, X} via the main diagonal (C–X–C) and {X, O} via the middle row (X–X–O).",
+        "steps": "Main diagonal C-X-C → team {C, X}  |  Middle row X-X-O → team {O, X}  ⇒  0 individuals, 2 teams"
+      }
+    ]
+  },
+  "hints": [
+    {
+      "level": 1,
+      "title": "Extract All 8 Winning Lines First",
+      "body": "Instead of writing separate if-statements for rows, columns, and diagonals, build a list of all 8 triples cleanly: the 3 rows (0,0)-(0,1)-(0,2), (1,0)-(1,1)-(1,2), (2,0)-(2,1)-(2,2); the 3 columns (0,0)-(1,0)-(2,0), (0,1)-(1,1)-(2,1), (0,2)-(1,2)-(2,2); and the 2 diagonals (0,0)-(1,1)-(2,2) and (0,2)-(1,1)-(2,0)."
+    },
+    {
+      "level": 2,
+      "title": "Use a Set to Classify Each Line",
+      "body": "For each of the 8 lines, insert its 3 characters into a set S: if len(S) == 1, that single cow is an individual winner! If len(S) == 2, those two cows form a winning two-cow team (automatically excluding all-same lines where len(S) == 1!). If len(S) == 3, nobody wins on that line."
+    },
+    {
+      "level": 3,
+      "title": "Deduplicate Winners Across Lines & File I/O Tips",
+      "body": "The same cow or same two-cow pair might win on two different lines (e.g., row 1 and column 2), so store individual winners in one Set and canonical sorted pairs in a second Set — e.g., tuple(sorted(S)) in Python or \"\" + (char)Math.min(a, b) + (char)Math.max(a, b) in Java so ('C','X') and ('X','C') map to the same key! Output the sizes of both sets. On usaco.org (2018 contest), use tttt.in and tttt.out."
+    }
+  ],
+  "editorial": {
+    "summary": "Collect all 8 winning lines (3 rows, 3 columns, 2 diagonals) from the 3 × 3 board. For each line, form the set of its distinct characters: size 1 inserts the cow into an individual-winners set, and size 2 inserts the sorted pair into a team-winners set. Output the sizes of both sets in O(1) time.",
+    "complexity": "Time: O(1)  |  Space: O(1)",
+    "solutions": {
+      "python": "import os\nimport sys\n\ndef solve():\n    if os.path.exists(\"tttt.in\"):\n        board = open(\"tttt.in\").read().split()\n    else:\n        board = sys.stdin.read().split()\n    if len(board) < 3:\n        return\n\n    lines = [\n        board[0], board[1], board[2],\n        board[0][0] + board[1][0] + board[2][0],\n        board[0][1] + board[1][1] + board[2][1],\n        board[0][2] + board[1][2] + board[2][2],\n        board[0][0] + board[1][1] + board[2][2],\n        board[0][2] + board[1][1] + board[2][0],\n    ]\n\n    solo = set()\n    teams = set()\n    for line in lines:\n        s = set(line)\n        if len(s) == 1:\n            solo.add(next(iter(s)))\n        elif len(s) == 2:\n            teams.add(tuple(sorted(s)))\n\n    out = f\"{len(solo)}\\n{len(teams)}\\n\"\n    if os.path.exists(\"tttt.in\"):\n        with open(\"tttt.out\", \"w\") as f:\n            f.write(out)\n    else:\n        sys.stdout.write(out)\n\nif __name__ == \"__main__\":\n    solve()\n",
+      "cpp": "#include <cstdio>\n#include <iostream>\n#include <set>\n#include <string>\n#include <utility>\n#include <vector>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    if (FILE* f = fopen(\"tttt.in\", \"r\")) {\n        fclose(f);\n        freopen(\"tttt.in\", \"r\", stdin);\n        freopen(\"tttt.out\", \"w\", stdout);\n    }\n    string b[3];\n    for (int i = 0; i < 3; i++) {\n        if (!(cin >> b[i])) return 0;\n    }\n\n    vector<string> lines = {\n        b[0], b[1], b[2],\n        string() + b[0][0] + b[1][0] + b[2][0],\n        string() + b[0][1] + b[1][1] + b[2][1],\n        string() + b[0][2] + b[1][2] + b[2][2],\n        string() + b[0][0] + b[1][1] + b[2][2],\n        string() + b[0][2] + b[1][1] + b[2][0]\n    };\n\n    set<char> solo;\n    set<pair<char, char>> teams;\n    for (const string& line : lines) {\n        set<char> s(line.begin(), line.end());\n        if (s.size() == 1) {\n            solo.insert(*s.begin());\n        } else if (s.size() == 2) {\n            auto it = s.begin();\n            char a = *it++;\n            char c = *it;\n            teams.insert({a, c});\n        }\n    }\n\n    cout << solo.size() << '\\n' << teams.size() << '\\n';\n    return 0;\n}\n",
+      "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        File inFile = new File(\"tttt.in\");\n        BufferedReader br = inFile.exists()\n            ? new BufferedReader(new FileReader(inFile))\n            : new BufferedReader(new InputStreamReader(System.in));\n        char[][] b = new char[3][];\n        for (int i = 0; i < 3; i++) {\n            String line = br.readLine();\n            if (line == null) return;\n            b[i] = line.trim().toCharArray();\n        }\n\n        char[][] lines = {\n            {b[0][0], b[0][1], b[0][2]},\n            {b[1][0], b[1][1], b[1][2]},\n            {b[2][0], b[2][1], b[2][2]},\n            {b[0][0], b[1][0], b[2][0]},\n            {b[0][1], b[1][1], b[2][1]},\n            {b[0][2], b[1][2], b[2][2]},\n            {b[0][0], b[1][1], b[2][2]},\n            {b[0][2], b[1][1], b[2][0]}\n        };\n\n        Set<Character> solo = new HashSet<>();\n        Set<String> teams = new HashSet<>();\n        for (char[] line : lines) {\n            TreeSet<Character> s = new TreeSet<>();\n            for (char ch : line) s.add(ch);\n            if (s.size() == 1) {\n                solo.add(s.first());\n            } else if (s.size() == 2) {\n                teams.add(\"\" + s.first() + s.last());\n            }\n        }\n\n        if (inFile.exists()) {\n            try (PrintWriter pw = new PrintWriter(new FileWriter(\"tttt.out\"))) {\n                pw.println(solo.size());\n                pw.println(teams.size());\n            }\n        } else {\n            System.out.println(solo.size());\n            System.out.println(teams.size());\n        }\n    }\n}\n"
+    }
+  },
+  "starterCode": {
+    "python": "import sys\n\ndef solve():\n    # Tip: Both stdin/stdout and tttt.in / tttt.out are supported!\n    board = sys.stdin.read().split()\n    if len(board) < 3:\n        return\n    \n    # Extract all 8 lines, classify via set size (1 vs 2), and deduplicate winners\n    print(0)\n    print(0)\n\nif __name__ == \"__main__\":\n    solve()\n",
+    "cpp": "#include <iostream>\n#include <set>\n#include <string>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // Tip: Both cin/cout and tttt.in / tttt.out are supported!\n    string board[3];\n    for (int i = 0; i < 3; i++) {\n        if (!(cin >> board[i])) return 0;\n    }\n    \n    // Extract all 8 lines, classify via set size (1 vs 2), and deduplicate winners\n    cout << 0 << '\\n' << 0 << '\\n';\n    return 0;\n}\n",
+    "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // Tip: Both System.in/out and tttt.in / tttt.out are supported!\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        char[][] board = new char[3][];\n        for (int i = 0; i < 3; i++) {\n            String line = br.readLine();\n            if (line == null) return;\n            board[i] = line.trim().toCharArray();\n        }\n        \n        // Extract all 8 lines, classify via set size (1 vs 2), and deduplicate winners\n        System.out.println(0);\n        System.out.println(0);\n    }\n}\n"
+  }
+}

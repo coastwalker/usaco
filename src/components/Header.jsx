@@ -76,7 +76,7 @@ export default function Header({
                 : 'Problem List'}
             </span>
             <span className="solved-counter-chip">
-              {solvedCount}/{problems.length || 30}
+              {solvedCount}/{problems.length || 32}
             </span>
           </button>
 

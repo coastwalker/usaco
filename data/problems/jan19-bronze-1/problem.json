@@ -1,0 +1,79 @@
+{
+  "id": "jan19-bronze-1",
+  "order": 32,
+  "cpid": 891,
+  "contest": "USACO 2019 January Contest",
+  "division": "Bronze",
+  "number": 1,
+  "title": "Shell Game",
+  "difficulty": "Easy",
+  "recommendedTag": "Cycle 5 Warmup — Array Swap Simulation",
+  "fileIo": {
+    "in": "shell.in",
+    "out": "shell.out"
+  },
+  "sourceUrl": "https://usaco.org/index.php?page=viewproblem2&cpid=891",
+  "resultsUrl": "https://usaco.org/index.php?page=jan19results",
+  "editorialUrl": "https://usaco.org/current/data/sol_shell_bronze_jan19.html",
+  "guideModule": "Simulation",
+  "guideUrl": "https://usaco.guide/bronze/simulation",
+  "credits": "Brian Dean",
+  "limits": {
+    "timeLimitCppMs": 2000,
+    "timeLimitPythonMs": 4000,
+    "timeLimitJavaMs": 4000,
+    "memoryLimitMb": 256
+  },
+  "tags": ["Simulation", "Arrays", "Swaps"],
+  "whyItMatters": "Optional 10-Minute Array-Swap Simulation Warmup: Shell Game is the canonical introductory simulation problem in the USACO Guide Bronze module. Tracking 3 shells through N ≤ 100 swaps in a single pass with shellAt[1..3] (or simulating each of the 3 starting positions independently) builds clean indexing and state-update habits.",
+  "statement": {
+    "paragraphs": [
+      "Bessie sets three inverted shells (numbered 1, 2, and 3) in a row and hides a small pebble underneath one of them. Elsie does NOT know which shell initially covers the pebble.",
+      "Over N steps (1 ≤ N ≤ 100), Bessie swaps the shells at positions a and b, and immediately afterward Elsie guesses that the pebble is under shell g. Elsie scores 1 point for each step where her guess matches the pebble's current position.",
+      "Given the sequence of N swaps and guesses, determine the maximum possible score Elsie could have earned across all three possible starting locations of the pebble."
+    ],
+    "inputFormat": [
+      "The first line contains the integer N (1 ≤ N ≤ 100).",
+      "Each of the next N lines contains three integers a, b, and g (1 ≤ a, b, g ≤ 3, a ≠ b), indicating that Bessie swapped shells a and b and then Elsie guessed position g.",
+      "Note: Both legacy USACO file I/O (shell.in / shell.out) and standard I/O (stdin / stdout) are supported in this arena."
+    ],
+    "outputFormat": [
+      "Print a single integer: the maximum number of correct guesses Elsie could have made."
+    ],
+    "sampleInput": "3\n1 2 1\n3 2 1\n1 3 1",
+    "sampleOutput": "2",
+    "sampleExplanation": [
+      {
+        "title": "Testing All 3 Starting Shells",
+        "detail": "Start under shell 1: moves 1→2→3→1, matching guess #3 (1 point). Start under shell 2: moves 2→1→1→3, matching guesses #1 and #2 (2 points). Start under shell 3: moves 3→3→2→2, matching 0 guesses. The best score is 2.",
+        "steps": "Start 1: 1 pt  |  Start 2: 2 pts  |  Start 3: 0 pts  ⇒  max = 2"
+      }
+    ]
+  },
+  "hints": [
+    {
+      "level": 1,
+      "title": "Simulate All 3 Possible Starting Positions Simultaneously!",
+      "body": "Label the three shells by their ORIGINAL starting positions: shell = [0, 1, 2, 3] (1-indexed, so shell[pos] tells you which original pebble is currently at position pos). Also keep score = [0, 0, 0, 0] for the 3 starting shells!"
+    },
+    {
+      "level": 2,
+      "title": "Swap & Tally in O(N) Single Pass",
+      "body": "For each step (a, b, g): first swap shell[a] and shell[b]; then increment score[shell[g]] += 1! At the end, output max(score[1], score[2], score[3]). (Equivalently, you can loop start = 1..3 and track a single integer pos through all N steps!) Remember shell.in / shell.out on usaco.org."
+    }
+  ],
+  "editorial": {
+    "summary": "Maintain an array shell[1..3] initialized to [1, 2, 3] recording which starting shell currently sits at each position, alongside a score counter score[1..3]. For each step (a, b, g), swap shell[a] with shell[b] and increment score[shell[g]]. Output max(score[1..3]) in O(N) time.",
+    "complexity": "Time: O(N)  |  Space: O(1)",
+    "solutions": {
+      "python": "import os\nimport sys\n\ndef solve():\n    if os.path.exists(\"shell.in\"):\n        data = list(map(int, open(\"shell.in\").read().split()))\n    else:\n        data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    n = data[0]\n    shell = [0, 1, 2, 3]\n    score = [0, 0, 0, 0]\n    idx = 1\n    for _ in range(n):\n        a, b, g = data[idx], data[idx + 1], data[idx + 2]\n        idx += 3\n        shell[a], shell[b] = shell[b], shell[a]\n        score[shell[g]] += 1\n    ans = max(score)\n    if os.path.exists(\"shell.in\"):\n        with open(\"shell.out\", \"w\") as f:\n            f.write(f\"{ans}\\n\")\n    else:\n        print(ans)\n\nif __name__ == \"__main__\":\n    solve()\n",
+      "cpp": "#include <algorithm>\n#include <cstdio>\n#include <iostream>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    if (FILE* f = fopen(\"shell.in\", \"r\")) {\n        fclose(f);\n        freopen(\"shell.in\", \"r\", stdin);\n        freopen(\"shell.out\", \"w\", stdout);\n    }\n    int n;\n    if (!(cin >> n)) return 0;\n    int shell[4] = {0, 1, 2, 3};\n    int score[4] = {0, 0, 0, 0};\n    for (int i = 0; i < n; i++) {\n        int a, b, g;\n        cin >> a >> b >> g;\n        swap(shell[a], shell[b]);\n        score[shell[g]]++;\n    }\n    cout << max({score[1], score[2], score[3]}) << '\\n';\n    return 0;\n}\n",
+      "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        File inFile = new File(\"shell.in\");\n        BufferedReader br = inFile.exists()\n            ? new BufferedReader(new FileReader(inFile))\n            : new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        int n = Integer.parseInt(first.trim());\n        int[] shell = {0, 1, 2, 3};\n        int[] score = new int[4];\n        for (int i = 0; i < n; i++) {\n            StringTokenizer st = new StringTokenizer(br.readLine());\n            int a = Integer.parseInt(st.nextToken());\n            int b = Integer.parseInt(st.nextToken());\n            int g = Integer.parseInt(st.nextToken());\n            int tmp = shell[a];\n            shell[a] = shell[b];\n            shell[b] = tmp;\n            score[shell[g]]++;\n        }\n        int ans = Math.max(score[1], Math.max(score[2], score[3]));\n        if (inFile.exists()) {\n            try (PrintWriter pw = new PrintWriter(new FileWriter(\"shell.out\"))) {\n                pw.println(ans);\n            }\n        } else {\n            System.out.println(ans);\n        }\n    }\n}\n"
+    }
+  },
+  "starterCode": {
+    "python": "import sys\n\ndef solve():\n    # Tip: Both stdin/stdout and shell.in / shell.out are supported!\n    data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    n = data[0]\n    swaps = [(data[1 + 3 * i], data[2 + 3 * i], data[3 + 3 * i]) for i in range(n)]\n    \n    # Simulate the 3 shells through all N swaps and track max correct guesses\n    print(0)\n\nif __name__ == \"__main__\":\n    solve()\n",
+    "cpp": "#include <algorithm>\n#include <iostream>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // Tip: Both cin/cout and shell.in / shell.out are supported!\n    int n;\n    if (!(cin >> n)) return 0;\n    for (int i = 0; i < n; i++) {\n        int a, b, g;\n        cin >> a >> b >> g;\n    }\n    \n    // Simulate the 3 shells through all N swaps and track max correct guesses\n    cout << 0 << '\\n';\n    return 0;\n}\n",
+    "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // Tip: Both System.in/out and shell.in / shell.out are supported!\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        int n = Integer.parseInt(first.trim());\n        for (int i = 0; i < n; i++) {\n            StringTokenizer st = new StringTokenizer(br.readLine());\n            int a = Integer.parseInt(st.nextToken());\n            int b = Integer.parseInt(st.nextToken());\n            int g = Integer.parseInt(st.nextToken());\n        }\n        \n        // Simulate the 3 shells through all N swaps and track max correct guesses\n        System.out.println(0);\n    }\n}\n"
+  }
+}
