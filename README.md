@@ -69,6 +69,26 @@ Then open `http://localhost:3000`.
 npm run dev
 ```
 
+## Deploy to Google Cloud Run (Full Native Judge)
+
+The included [`Dockerfile`](./Dockerfile) packages the obfuscated frontend, Express API, all 36 problem test suites, and native **Python 3**, **C++17 (`g++ -O2`)**, and **Java (`javac`/`java`)** compilers into an unprivileged container (`USER node`, read-only `/app`, port `8080`). On Cloud Run, USACO Arena automatically detects `/api/health` and judges submissions natively server-side without relying on Pyodide or Wandbox.
+
+### Option 1 — One-Command Deploy via `gcloud` (Cloud Shell or Local Terminal)
+Cloud Run's Always Free Tier includes **2 million requests**, **180,000 vCPU-seconds**, and **360,000 GiB-seconds** per month in `us-west1`, `us-central1`, and `us-east1` when scaled to zero (`--min-instances=0`):
+
+```bash
+gcloud auth login
+gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com --project=YOUR_PROJECT_ID
+PROJECT_ID=YOUR_PROJECT_ID REGION=us-west1 ./scripts/deploy-cloudrun.sh
+```
+
+### Option 2 — Automated Deploy from GitHub Actions (Works on Private Repos!)
+1. Create a GCP service account with roles `Cloud Run Admin`, `Cloud Build Editor`, `Artifact Registry Writer`, and `Service Account User`, then download its JSON key.
+2. In your GitHub repo **Settings → Secrets and variables → Actions**:
+   - Add secret `GCP_SA_KEY` (the service account JSON).
+   - Add repository variable `CLOUDRUN_ENABLED` = `true` (and optional `CLOUDRUN_REGION` = `us-west1`, `CLOUDRUN_SERVICE` = `usaco-arena`).
+3. Every push to `main` (or manual dispatch of **Deploy USACO Arena to Cloud Run**) will rebuild and deploy automatically — even after switching this GitHub repository to **private**.
+
 ## Adding More USACO Problems
 
 Create a new folder under `data/problems/<problem-id>/` containing:

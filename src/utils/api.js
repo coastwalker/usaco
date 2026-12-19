@@ -11,7 +11,7 @@ async function hasLocalBackend() {
   if (!backendCheckPromise) {
     backendCheckPromise = (async () => {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 1200);
+      const timer = setTimeout(() => controller.abort(), 3000);
       try {
         const res = await fetch('/api/health', { signal: controller.signal });
         if (!res.ok) return false;
