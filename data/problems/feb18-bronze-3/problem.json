@@ -1,0 +1,84 @@
+{
+  "id": "feb18-bronze-3",
+  "order": 33,
+  "cpid": 809,
+  "contest": "USACO 2018 February Contest",
+  "division": "Bronze",
+  "number": 3,
+  "title": "Taming the Herd",
+  "difficulty": "Normal",
+  "recommendedTag": "Cycle 5 — Casework & Greedy Algorithms",
+  "fileIo": {
+    "in": "taming.in",
+    "out": "taming.out"
+  },
+  "sourceUrl": "https://usaco.org/index.php?page=viewproblem2&cpid=809",
+  "resultsUrl": "https://usaco.org/index.php?page=feb18results",
+  "editorialUrl": "https://usaco.org/current/data/sol_taming_bronze_feb18.html",
+  "guideModule": "Introduction to Greedy Algorithms",
+  "guideUrl": "https://usaco.guide/bronze/intro-greedy",
+  "credits": "Dhruv Rohatgi",
+  "limits": {
+    "timeLimitCppMs": 2000,
+    "timeLimitPythonMs": 4000,
+    "timeLimitJavaMs": 4000,
+    "memoryLimitMb": 256
+  },
+  "tags": ["Greedy", "Casework", "Backward Sweep", "Simulation"],
+  "whyItMatters": "Cycle 5, Topic 5 — Casework & Greedy Algorithms: Taming the Herd is a classic Bronze Problem 3 combining backward deduction, contradiction detection, and greedy min/max bounds. Recognizing that sweeping right-to-left propagates every forced counter value automatically turns a tricky-looking logic puzzle into a clean O(N) algorithm.",
+  "statement": {
+    "paragraphs": [
+      "Farmer John tracks his cows' morning breakouts over N consecutive days (1 ≤ N ≤ 100) using a daily counter: on any day a breakout happens, the counter reads 0; on each subsequent day without a breakout, the counter increments by 1 (1, 2, 3, …).",
+      "Unfortunately, some entries in the N-day log were erased and replaced with −1. Farmer John is 100% certain that a breakout happened on the very first day (day 0 in 0-based indexing).",
+      "Determine whether any valid sequence of breakout events is consistent with the remaining log entries and the day-0 breakout guarantee. If inconsistent, output −1; otherwise, output the minimum and maximum possible total number of breakouts across the N days."
+    ],
+    "inputFormat": [
+      "Line 1 contains a single integer N (1 ≤ N ≤ 100).",
+      "Line 2 contains N space-separated integers a₀, a₁, …, aₙ₋₁, where each entry is either −1 (missing) or a non-negative integer in 0 … 100 giving the counter reading on that day.",
+      "Note: Both legacy USACO file I/O (taming.in / taming.out) and standard I/O (stdin / stdout) are supported in this arena."
+    ],
+    "outputFormat": [
+      "If no consistent breakout history exists, print −1. Otherwise, print two space-separated integers: minBreakouts maxBreakouts."
+    ],
+    "sampleInput": "4\n-1 -1 -1 1",
+    "sampleOutput": "2 3",
+    "sampleExplanation": [
+      {
+        "title": "Backward Deduction Walkthrough",
+        "detail": "Day 0 is forced to 0 (guaranteed breakout). Because day 3 reads 1, day 2 MUST read 0 (a second forced breakout). Only day 1 remains unknown (−1), so it could be either 1 (no breakout → 2 total) or 0 (breakout → 3 total).",
+        "steps": "[-1, -1, -1, 1]  →  enforce day 0 & sweep right-to-left  →  [0, -1, 0, 1]  ⇒  min = 2, max = 3"
+      }
+    ]
+  },
+  "hints": [
+    {
+      "level": 1,
+      "title": "Enforce Day 0 First",
+      "body": "You are guaranteed a breakout occurred on day 0. If a[0] > 0, the log is immediately inconsistent — output −1! Otherwise (whether a[0] is 0 or −1), fix a[0] = 0 before starting the sweep."
+    },
+    {
+      "level": 2,
+      "title": "Sweep Right-to-Left to Propagate Forced Entries",
+      "body": "If day i reads a[i] ≥ 0, then there was NO breakout for the previous a[i] days, forcing day i−1 to read a[i]−1, day i−2 to read a[i]−2, down to 0 on day i − a[i]! Walk i from N − 1 down to 0 tracking expected = −1: if a[i] ≥ 0, check for contradiction (expected != −1 && a[i] != expected → print −1) and set expected = a[i]; else if expected != −1, fill a[i] = expected. Before moving left to i − 1, if expected > 0 decrement expected by 1; if expected == 0 reset expected = −1 (the day before a breakout is unconstrained). Because a[0] = 0 is already locked, any a[i] > i automatically triggers a contradiction at i = 0!"
+    },
+    {
+      "level": 3,
+      "title": "Count Minimum & Maximum Breakouts (Plus File I/O Tips)",
+      "body": "Once the backward sweep finishes cleanly with no contradictions: minimum breakouts = count of indices with a[i] == 0 (forced breakouts), and maximum breakouts = count of indices with a[i] == 0 OR a[i] == −1 (every still-unconstrained missing day could also be a breakout!). Runs in O(N) time and space. On usaco.org (2018 contest), read from taming.in and write to taming.out."
+    }
+  ],
+  "editorial": {
+    "summary": "Lock a[0] = 0 (rejecting immediately if a[0] > 0). Sweep right-to-left from N − 1 down to 0 propagating any non-negative counter downward by 1 per day until reaching 0, checking for mismatches along the way. Every remaining 0 is a forced breakout (min), and every remaining −1 may independently be a breakout (max = zeros + unknowns).",
+    "complexity": "Time: O(N)  |  Space: O(N)",
+    "solutions": {
+      "python": "import os\nimport sys\n\ndef solve():\n    if os.path.exists(\"taming.in\"):\n        data = list(map(int, open(\"taming.in\").read().split()))\n    else:\n        data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    n = data[0]\n    a = data[1:1 + n]\n\n    def compute():\n        if a[0] > 0:\n            return \"-1\"\n        a[0] = 0\n        expected = -1\n        for i in range(n - 1, -1, -1):\n            if a[i] >= 0:\n                if expected != -1 and a[i] != expected:\n                    return \"-1\"\n                expected = a[i]\n            elif expected != -1:\n                a[i] = expected\n            if expected > 0:\n                expected -= 1\n            elif expected == 0:\n                expected = -1\n        min_b = sum(1 for x in a if x == 0)\n        max_b = sum(1 for x in a if x == 0 or x == -1)\n        return f\"{min_b} {max_b}\"\n\n    ans = compute()\n    if os.path.exists(\"taming.in\"):\n        with open(\"taming.out\", \"w\") as f:\n            f.write(ans + \"\\n\")\n    else:\n        print(ans)\n\nif __name__ == \"__main__\":\n    solve()\n",
+      "cpp": "#include <cstdio>\n#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    if (FILE* f = fopen(\"taming.in\", \"r\")) {\n        fclose(f);\n        freopen(\"taming.in\", \"r\", stdin);\n        freopen(\"taming.out\", \"w\", stdout);\n    }\n    int n;\n    if (!(cin >> n)) return 0;\n    vector<int> a(n);\n    for (int i = 0; i < n; i++) cin >> a[i];\n\n    if (a[0] > 0) {\n        cout << -1 << '\\n';\n        return 0;\n    }\n    a[0] = 0;\n    int expected = -1;\n    for (int i = n - 1; i >= 0; i--) {\n        if (a[i] >= 0) {\n            if (expected != -1 && a[i] != expected) {\n                cout << -1 << '\\n';\n                return 0;\n            }\n            expected = a[i];\n        } else if (expected != -1) {\n            a[i] = expected;\n        }\n        if (expected > 0) expected--;\n        else if (expected == 0) expected = -1;\n    }\n    int minB = 0, maxB = 0;\n    for (int x : a) {\n        if (x == 0) minB++;\n        if (x == 0 || x == -1) maxB++;\n    }\n    cout << minB << ' ' << maxB << '\\n';\n    return 0;\n}\n",
+      "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        File inFile = new File(\"taming.in\");\n        BufferedReader br = inFile.exists()\n            ? new BufferedReader(new FileReader(inFile))\n            : new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        int n = Integer.parseInt(first.trim());\n        int[] a = new int[n];\n        StringTokenizer st = new StringTokenizer(br.readLine());\n        for (int i = 0; i < n; i++) a[i] = Integer.parseInt(st.nextToken());\n\n        String ans;\n        if (a[0] > 0) {\n            ans = \"-1\";\n        } else {\n            a[0] = 0;\n            int expected = -1;\n            boolean ok = true;\n            for (int i = n - 1; i >= 0; i--) {\n                if (a[i] >= 0) {\n                    if (expected != -1 && a[i] != expected) {\n                        ok = false;\n                        break;\n                    }\n                    expected = a[i];\n                } else if (expected != -1) {\n                    a[i] = expected;\n                }\n                if (expected > 0) expected--;\n                else if (expected == 0) expected = -1;\n            }\n            if (!ok) {\n                ans = \"-1\";\n            } else {\n                int minB = 0, maxB = 0;\n                for (int x : a) {\n                    if (x == 0) minB++;\n                    if (x == 0 || x == -1) maxB++;\n                }\n                ans = minB + \" \" + maxB;\n            }\n        }\n\n        if (inFile.exists()) {\n            try (PrintWriter pw = new PrintWriter(new FileWriter(\"taming.out\"))) {\n                pw.println(ans);\n            }\n        } else {\n            System.out.println(ans);\n        }\n    }\n}\n"
+    }
+  },
+  "starterCode": {
+    "python": "import sys\n\ndef solve():\n    # Tip: Both stdin/stdout and taming.in / taming.out are supported!\n    data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    n = data[0]\n    log = data[1:1 + n]\n    \n    # Enforce day 0 = 0, sweep right-to-left to propagate forced values & check contradictions\n    print(-1)\n\nif __name__ == \"__main__\":\n    solve()\n",
+    "cpp": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // Tip: Both cin/cout and taming.in / taming.out are supported!\n    int n;\n    if (!(cin >> n)) return 0;\n    vector<int> a(n);\n    for (int i = 0; i < n; i++) cin >> a[i];\n    \n    // Enforce day 0 = 0, sweep right-to-left to propagate forced values & check contradictions\n    cout << -1 << '\\n';\n    return 0;\n}\n",
+    "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // Tip: Both System.in/out and taming.in / taming.out are supported!\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        int n = Integer.parseInt(first.trim());\n        int[] a = new int[n];\n        StringTokenizer st = new StringTokenizer(br.readLine());\n        for (int i = 0; i < n; i++) a[i] = Integer.parseInt(st.nextToken());\n        \n        // Enforce day 0 = 0, sweep right-to-left to propagate forced values & check contradictions\n        System.out.println(-1);\n    }\n}\n"
+  }
+}

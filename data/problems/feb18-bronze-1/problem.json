@@ -1,0 +1,78 @@
+{
+  "id": "feb18-bronze-1",
+  "order": 34,
+  "cpid": 807,
+  "contest": "USACO 2018 February Contest",
+  "division": "Bronze",
+  "number": 1,
+  "title": "Teleportation",
+  "difficulty": "Easy",
+  "recommendedTag": "Cycle 5 Warmup — Casework",
+  "fileIo": {
+    "in": "teleport.in",
+    "out": "teleport.out"
+  },
+  "sourceUrl": "https://usaco.org/index.php?page=viewproblem2&cpid=807",
+  "resultsUrl": "https://usaco.org/index.php?page=feb18results",
+  "editorialUrl": "https://usaco.org/current/data/sol_teleport_bronze_feb18.html",
+  "guideModule": "Introduction to Greedy Algorithms",
+  "guideUrl": "https://usaco.guide/bronze/intro-greedy",
+  "credits": "Brian Dean",
+  "limits": {
+    "timeLimitCppMs": 2000,
+    "timeLimitPythonMs": 4000,
+    "timeLimitJavaMs": 4000,
+    "memoryLimitMb": 256
+  },
+  "tags": ["Casework", "Math", "Ad Hoc"],
+  "whyItMatters": "Optional 10-Minute Casework Warmup: Teleportation shows how enumerating all 3 distinct route structures (direct haul, enter teleporter at x, or enter teleporter at y) and taking their minimum eliminates tangled if-else coordinate comparisons completely.",
+  "statement": {
+    "paragraphs": [
+      "Farmer John's farm lies along a straight 1D road where locations are integers in 0 … 100. He wants to haul a load of manure from starting point a to destination point b using his tractor.",
+      "To save driving distance, he has built a bidirectional teleporter connecting positions x and y: any load brought to x can be teleported instantaneously (at 0 tractor distance) to y, and vice versa. Using the teleporter is optional.",
+      "Compute the minimum total distance Farmer John must drive his tractor to move the manure from a to b."
+    ],
+    "inputFormat": [
+      "The single line of input contains four space-separated integers a, b, x, and y (0 ≤ a, b, x, y ≤ 100, not necessarily distinct).",
+      "Note: Both legacy USACO file I/O (teleport.in / teleport.out) and standard I/O (stdin / stdout) are supported in this arena."
+    ],
+    "outputFormat": [
+      "Print a single integer: the minimum tractor hauling distance from a to b."
+    ],
+    "sampleInput": "3 10 8 2",
+    "sampleOutput": "3",
+    "sampleExplanation": [
+      {
+        "title": "Comparing All 3 Possible Routes",
+        "detail": "Direct route: |3 − 10| = 7. Via x→y (3→8, teleport to 2, 2→10): |3 − 8| + |2 − 10| = 5 + 8 = 13. Via y→x (3→2, teleport to 8, 8→10): |3 − 2| + |8 − 10| = 1 + 2 = 3. The minimum is 3.",
+        "steps": "min(|3 − 10|, |3 − 8| + |2 − 10|, |3 − 2| + |8 − 10|) = min(7, 13, 3) = 3"
+      }
+    ]
+  },
+  "hints": [
+    {
+      "level": 1,
+      "title": "Only 3 Optimal Route Shapes Exist!",
+      "body": "You never benefit from using the teleporter more than once. That leaves exactly 3 candidate strategies: (1) don't use the teleporter at all: distance = |a − b|; (2) drive a → x, teleport x → y, drive y → b: distance = |a − x| + |y − b|; (3) drive a → y, teleport y → x, drive x → b: distance = |a − y| + |x − b|."
+    },
+    {
+      "level": 2,
+      "title": "One-Line Min Expression & Legacy File I/O",
+      "body": "Simply return min(|a − b|, |a − x| + |y − b|, |a − y| + |x − b|)! No sorting or coordinate order casework needed — absolute values handle a > b and x > y automatically. On usaco.org (2018 contest), use teleport.in and teleport.out."
+    }
+  ],
+  "editorial": {
+    "summary": "There are only three sensible paths from a to b: direct (|a − b|), via x → y (|a − x| + |y − b|), or via y → x (|a − y| + |x − b|). Output the minimum of those three values in O(1) time.",
+    "complexity": "Time: O(1)  |  Space: O(1)",
+    "solutions": {
+      "python": "import os\nimport sys\n\ndef solve():\n    if os.path.exists(\"teleport.in\"):\n        a, b, x, y = map(int, open(\"teleport.in\").read().split()[:4])\n    else:\n        nums = list(map(int, sys.stdin.read().split()))\n        if len(nums) < 4:\n            return\n        a, b, x, y = nums[:4]\n    ans = min(abs(a - b), abs(a - x) + abs(y - b), abs(a - y) + abs(x - b))\n    if os.path.exists(\"teleport.in\"):\n        with open(\"teleport.out\", \"w\") as f:\n            f.write(f\"{ans}\\n\")\n    else:\n        print(ans)\n\nif __name__ == \"__main__\":\n    solve()\n",
+      "cpp": "#include <algorithm>\n#include <cmath>\n#include <cstdio>\n#include <iostream>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    if (FILE* f = fopen(\"teleport.in\", \"r\")) {\n        fclose(f);\n        freopen(\"teleport.in\", \"r\", stdin);\n        freopen(\"teleport.out\", \"w\", stdout);\n    }\n    int a, b, x, y;\n    if (!(cin >> a >> b >> x >> y)) return 0;\n    int ans = min({abs(a - b), abs(a - x) + abs(y - b), abs(a - y) + abs(x - b)});\n    cout << ans << '\\n';\n    return 0;\n}\n",
+      "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        File inFile = new File(\"teleport.in\");\n        BufferedReader br = inFile.exists()\n            ? new BufferedReader(new FileReader(inFile))\n            : new BufferedReader(new InputStreamReader(System.in));\n        String line = br.readLine();\n        if (line == null) return;\n        StringTokenizer st = new StringTokenizer(line);\n        int a = Integer.parseInt(st.nextToken());\n        int b = Integer.parseInt(st.nextToken());\n        int x = Integer.parseInt(st.nextToken());\n        int y = Integer.parseInt(st.nextToken());\n        int direct = Math.abs(a - b);\n        int viaXY = Math.abs(a - x) + Math.abs(y - b);\n        int viaYX = Math.abs(a - y) + Math.abs(x - b);\n        int ans = Math.min(direct, Math.min(viaXY, viaYX));\n        if (inFile.exists()) {\n            try (PrintWriter pw = new PrintWriter(new FileWriter(\"teleport.out\"))) {\n                pw.println(ans);\n            }\n        } else {\n            System.out.println(ans);\n        }\n    }\n}\n"
+    }
+  },
+  "starterCode": {
+    "python": "import sys\n\ndef solve():\n    # Tip: Both stdin/stdout and teleport.in / teleport.out are supported!\n    nums = list(map(int, sys.stdin.read().split()))\n    if len(nums) < 4:\n        return\n    a, b, x, y = nums[:4]\n    \n    # Compare direct distance vs teleporting x->y vs teleporting y->x\n    print(0)\n\nif __name__ == \"__main__\":\n    solve()\n",
+    "cpp": "#include <algorithm>\n#include <cmath>\n#include <iostream>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // Tip: Both cin/cout and teleport.in / teleport.out are supported!\n    int a, b, x, y;\n    if (!(cin >> a >> b >> x >> y)) return 0;\n    \n    // Compare direct distance vs teleporting x->y vs teleporting y->x\n    cout << 0 << '\\n';\n    return 0;\n}\n",
+    "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // Tip: Both System.in/out and teleport.in / teleport.out are supported!\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String line = br.readLine();\n        if (line == null) return;\n        StringTokenizer st = new StringTokenizer(line);\n        int a = Integer.parseInt(st.nextToken());\n        int b = Integer.parseInt(st.nextToken());\n        int x = Integer.parseInt(st.nextToken());\n        int y = Integer.parseInt(st.nextToken());\n        \n        // Compare direct distance vs teleporting x->y vs teleporting y->x\n        System.out.println(0);\n    }\n}\n"
+  }
+}

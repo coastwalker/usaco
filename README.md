@@ -2,7 +2,7 @@
 
 A LeetCode & USACO-style online competitive programming practice web app built for USACO preparation.
 
-## Included Official USACO & USACO Guide Practice Set (32 Problems · 350 Test Cases)
+## Included Official USACO & USACO Guide Practice Set (34 Problems · 370 Test Cases)
 
 1. **Sleeping in Class** — 2022 Feb Bronze, Problem 1 ([cpid=1203](https://usaco.org/index.php?page=viewproblem2&cpid=1203)) · *Basic Complete Search* · 11 tests + interactive visualizer
 2. **Cow College** — 2022 Dec Bronze, Problem 1 ([cpid=1251](https://usaco.org/index.php?page=viewproblem2&cpid=1251)) · *Introduction to Sorting* · 12 tests
@@ -36,6 +36,8 @@ A LeetCode & USACO-style online competitive programming practice web app built f
 30. **Apple Division** — CSES Problem Set, Task 1623 ([cses/1623](https://cses.fi/problemset/task/1623)) · *Complete Search with Recursion (Subset Search)* · 10 tests
 31. **Team Tic Tac Toe** — 2018 US Open Bronze, Problem 1 ([cpid=831](https://usaco.org/index.php?page=viewproblem2&cpid=831)) · *Simulation (Grid & Sets)* · 10 tests
 32. **Shell Game** — 2019 Jan Bronze, Problem 1 ([cpid=891](https://usaco.org/index.php?page=viewproblem2&cpid=891)) · *Simulation (Array Swaps)* · 10 tests
+33. **Taming the Herd** — 2018 Feb Bronze, Problem 3 ([cpid=809](https://usaco.org/index.php?page=viewproblem2&cpid=809)) · *Introduction to Greedy Algorithms (Backward Deduction)* · 10 tests
+34. **Teleportation** — 2018 Feb Bronze, Problem 1 ([cpid=807](https://usaco.org/index.php?page=viewproblem2&cpid=807)) · *Introduction to Greedy Algorithms (Casework)* · 10 tests
 
 ## Features
 
