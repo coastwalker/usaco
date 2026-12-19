@@ -1,0 +1,79 @@
+{
+  "id": "feb17-bronze-1",
+  "order": 36,
+  "cpid": 711,
+  "contest": "USACO 2017 February Contest",
+  "division": "Bronze",
+  "number": 1,
+  "title": "Why Did the Cow Cross the Road",
+  "difficulty": "Easy",
+  "recommendedTag": "Cycle 5 Warmup — Map & State Tracking",
+  "fileIo": {
+    "in": "crossroad.in",
+    "out": "crossroad.out"
+  },
+  "sourceUrl": "https://usaco.org/index.php?page=viewproblem2&cpid=711",
+  "resultsUrl": "https://usaco.org/index.php?page=feb17results",
+  "editorialUrl": "https://usaco.org/current/data/sol_crossroad_bronze_feb17.html",
+  "guideModule": "Introduction to Sets & Maps",
+  "guideUrl": "https://usaco.guide/bronze/intro-sets",
+  "credits": "Brian Dean",
+  "limits": {
+    "timeLimitCppMs": 2000,
+    "timeLimitPythonMs": 4000,
+    "timeLimitJavaMs": 4000,
+    "memoryLimitMb": 256
+  },
+  "tags": ["Maps & Dictionaries", "State Tracking", "Simulation"],
+  "whyItMatters": "Optional 10-Minute Map / State-Tracking Warmup: Tracking the last known state of each entity in a HashMap / dict (or sentinel-initialized array) while avoiding the classic 'uninitialized default = 0' bug is a core pattern used across both Bronze and Silver problems.",
+  "statement": {
+    "paragraphs": [
+      "Farmer John records N chronological observations (1 ≤ N ≤ 100) of his 10 cows (IDs 1 through 10) near a road. Each observation lists a cow's ID and which side of the road she is currently on: 0 or 1.",
+      "A confirmed crossing occurs whenever two consecutive observations of the SAME cow place her on opposite sides of the road (0 → 1 or 1 → 0). The very first observation of a cow does NOT count as a crossing.",
+      "Compute the total number of confirmed road crossings across all 10 cows."
+    ],
+    "inputFormat": [
+      "Line 1 contains the integer N (1 ≤ N ≤ 100).",
+      "Each of the next N lines contains two integers: cowId (1 ≤ cowId ≤ 10) and side (0 or 1).",
+      "Note: Both legacy USACO file I/O (crossroad.in / crossroad.out) and standard I/O (stdin / stdout) are supported in this arena."
+    ],
+    "outputFormat": [
+      "Print a single integer: the total number of confirmed crossings."
+    ],
+    "sampleInput": "8\n3 1\n3 0\n6 0\n2 1\n4 1\n3 0\n4 0\n3 1",
+    "sampleOutput": "3",
+    "sampleExplanation": [
+      {
+        "title": "Per-Cow State History",
+        "detail": "Cow 3 is seen on sides 1 → 0 → 0 → 1 (2 crossings: 1→0 and 0→1). Cow 4 is seen on sides 1 → 0 (1 crossing). Cows 2 (only 1) and 6 (only 0) are each seen once (0 crossings). Total = 2 + 1 = 3.",
+        "steps": "Cow 3: 1 → 0 (cross #1) → 0 → 1 (cross #2)  |  Cow 4: 1 → 0 (cross #3)  ⇒  3 crossings"
+      }
+    ]
+  },
+  "hints": [
+    {
+      "level": 1,
+      "title": "Track Each Cow's Last Seen Side in a Map",
+      "body": "Maintain a HashMap / dict `lastSide` mapping `cowId -> side` (or an array `lastSide[1..10]` initialized to sentinel `-1`, NOT `0`!). Warning: if you leave a default array initialized to `0`, a cow first spotted on side `1` will falsely count as crossing `0 → 1`!"
+    },
+    {
+      "level": 2,
+      "title": "Update & Count in One O(N) Pass",
+      "body": "For each observation `(cowId, side)`: if `cowId` is already in `lastSide` and `lastSide[cowId] != side`, increment `crossings += 1`; then always store `lastSide[cowId] = side`. On usaco.org (2017 contest), use crossroad.in and crossroad.out."
+    }
+  ],
+  "editorial": {
+    "summary": "Maintain a map `lastSide` from cow ID to her most recently observed side (0 or 1). For each observation `(id, side)` in order, if `id` already exists in `lastSide` with a different value, increment the crossing count; then update `lastSide[id] = side`.",
+    "complexity": "Time: O(N)  |  Space: O(1)",
+    "solutions": {
+      "python": "import os\nimport sys\n\ndef solve():\n    if os.path.exists(\"crossroad.in\"):\n        data = list(map(int, open(\"crossroad.in\").read().split()))\n    else:\n        data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    n = data[0]\n    last_side = {}\n    crossings = 0\n    idx = 1\n    for _ in range(n):\n        cow_id, side = data[idx], data[idx + 1]\n        idx += 2\n        if cow_id in last_side and last_side[cow_id] != side:\n            crossings += 1\n        last_side[cow_id] = side\n    if os.path.exists(\"crossroad.in\"):\n        with open(\"crossroad.out\", \"w\") as f:\n            f.write(f\"{crossings}\\n\")\n    else:\n        print(crossings)\n\nif __name__ == \"__main__\":\n    solve()\n",
+      "cpp": "#include <cstdio>\n#include <iostream>\n#include <unordered_map>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    if (FILE* f = fopen(\"crossroad.in\", \"r\")) {\n        fclose(f);\n        freopen(\"crossroad.in\", \"r\", stdin);\n        freopen(\"crossroad.out\", \"w\", stdout);\n    }\n    int n;\n    if (!(cin >> n)) return 0;\n    unordered_map<int, int> lastSide;\n    int crossings = 0;\n    for (int i = 0; i < n; i++) {\n        int id, side;\n        cin >> id >> side;\n        auto it = lastSide.find(id);\n        if (it != lastSide.end() && it->second != side) crossings++;\n        lastSide[id] = side;\n    }\n    cout << crossings << '\\n';\n    return 0;\n}\n",
+      "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        File inFile = new File(\"crossroad.in\");\n        BufferedReader br = inFile.exists()\n            ? new BufferedReader(new FileReader(inFile))\n            : new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        int n = Integer.parseInt(first.trim());\n        Map<Integer, Integer> lastSide = new HashMap<>();\n        int crossings = 0;\n        for (int i = 0; i < n; i++) {\n            StringTokenizer st = new StringTokenizer(br.readLine());\n            int id = Integer.parseInt(st.nextToken());\n            int side = Integer.parseInt(st.nextToken());\n            Integer prev = lastSide.put(id, side);\n            if (prev != null && prev != side) crossings++;\n        }\n        if (inFile.exists()) {\n            try (PrintWriter pw = new PrintWriter(new FileWriter(\"crossroad.out\"))) {\n                pw.println(crossings);\n            }\n        } else {\n            System.out.println(crossings);\n        }\n    }\n}\n"
+    }
+  },
+  "starterCode": {
+    "python": "import sys\n\ndef solve():\n    # Tip: Both stdin/stdout and crossroad.in / crossroad.out are supported!\n    data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    n = data[0]\n    obs = [(data[1 + 2 * i], data[2 + 2 * i]) for i in range(n)]\n    \n    # Track each cow's last observed side in a dict (first sighting is NOT a crossing!)\n    print(0)\n\nif __name__ == \"__main__\":\n    solve()\n",
+    "cpp": "#include <iostream>\n#include <unordered_map>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // Tip: Both cin/cout and crossroad.in / crossroad.out are supported!\n    int n;\n    if (!(cin >> n)) return 0;\n    for (int i = 0; i < n; i++) {\n        int id, side;\n        cin >> id >> side;\n    }\n    \n    // Track each cow's last observed side in a map (first sighting is NOT a crossing!)\n    cout << 0 << '\\n';\n    return 0;\n}\n",
+    "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // Tip: Both System.in/out and crossroad.in / crossroad.out are supported!\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        int n = Integer.parseInt(first.trim());\n        for (int i = 0; i < n; i++) {\n            StringTokenizer st = new StringTokenizer(br.readLine());\n            int id = Integer.parseInt(st.nextToken());\n            int side = Integer.parseInt(st.nextToken());\n        }\n        \n        // Track each cow's last observed side in a HashMap (first sighting is NOT a crossing!)\n        System.out.println(0);\n    }\n}\n"
+  }
+}

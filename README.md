@@ -2,7 +2,7 @@
 
 A LeetCode & USACO-style online competitive programming practice web app built for USACO preparation.
 
-## Included Official USACO & USACO Guide Practice Set (34 Problems · 370 Test Cases)
+## Included Official USACO & USACO Guide Practice Set (36 Problems · 390 Test Cases)
 
 1. **Sleeping in Class** — 2022 Feb Bronze, Problem 1 ([cpid=1203](https://usaco.org/index.php?page=viewproblem2&cpid=1203)) · *Basic Complete Search* · 11 tests + interactive visualizer
 2. **Cow College** — 2022 Dec Bronze, Problem 1 ([cpid=1251](https://usaco.org/index.php?page=viewproblem2&cpid=1251)) · *Introduction to Sorting* · 12 tests
@@ -38,6 +38,8 @@ A LeetCode & USACO-style online competitive programming practice web app built f
 32. **Shell Game** — 2019 Jan Bronze, Problem 1 ([cpid=891](https://usaco.org/index.php?page=viewproblem2&cpid=891)) · *Simulation (Array Swaps)* · 10 tests
 33. **Taming the Herd** — 2018 Feb Bronze, Problem 3 ([cpid=809](https://usaco.org/index.php?page=viewproblem2&cpid=809)) · *Introduction to Greedy Algorithms (Backward Deduction)* · 10 tests
 34. **Teleportation** — 2018 Feb Bronze, Problem 1 ([cpid=807](https://usaco.org/index.php?page=viewproblem2&cpid=807)) · *Introduction to Greedy Algorithms (Casework)* · 10 tests
+35. **Lemonade Line** — 2018 US Open Silver, Problem 2 ([cpid=835](https://usaco.org/index.php?page=viewproblem2&cpid=835)) · *Introduction to Sets & Maps (Sorting & Greedy)* · 10 tests
+36. **Why Did the Cow Cross the Road** — 2017 Feb Bronze, Problem 1 ([cpid=711](https://usaco.org/index.php?page=viewproblem2&cpid=711)) · *Introduction to Sets & Maps (State Tracking)* · 10 tests
 
 ## Features
 
