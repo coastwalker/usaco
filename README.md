@@ -2,7 +2,7 @@
 
 A LeetCode & USACO-style online competitive programming practice web app built for USACO preparation.
 
-## Included Official USACO & USACO Guide Practice Set (36 Problems · 390 Test Cases)
+## Included Official USACO & USACO Guide Practice Set (38 Problems · 410 Test Cases)
 
 1. **Sleeping in Class** — 2022 Feb Bronze, Problem 1 ([cpid=1203](https://usaco.org/index.php?page=viewproblem2&cpid=1203)) · *Basic Complete Search* · 11 tests + interactive visualizer
 2. **Cow College** — 2022 Dec Bronze, Problem 1 ([cpid=1251](https://usaco.org/index.php?page=viewproblem2&cpid=1251)) · *Introduction to Sorting* · 12 tests
@@ -40,6 +40,8 @@ A LeetCode & USACO-style online competitive programming practice web app built f
 34. **Teleportation** — 2018 Feb Bronze, Problem 1 ([cpid=807](https://usaco.org/index.php?page=viewproblem2&cpid=807)) · *Introduction to Greedy Algorithms (Casework)* · 10 tests
 35. **Lemonade Line** — 2018 US Open Silver, Problem 2 ([cpid=835](https://usaco.org/index.php?page=viewproblem2&cpid=835)) · *Introduction to Sets & Maps (Sorting & Greedy)* · 10 tests
 36. **Why Did the Cow Cross the Road** — 2017 Feb Bronze, Problem 1 ([cpid=711](https://usaco.org/index.php?page=viewproblem2&cpid=711)) · *Introduction to Sets & Maps (State Tracking)* · 10 tests
+37. **Closing the Farm** — 2016 US Open Silver, Problem 3 ([cpid=644](https://usaco.org/index.php?page=viewproblem2&cpid=644)) · *Introduction to Graphs (Connectivity & DSU)* · 10 tests
+38. **Hoofball** — 2018 Feb Bronze, Problem 2 ([cpid=808](https://usaco.org/index.php?page=viewproblem2&cpid=808)) · *Introduction to Graphs (Directed Functional Graph)* · 10 tests
 
 ## Features
 
@@ -71,7 +73,7 @@ npm run dev
 
 ## Deploy to Google Cloud Run (Full Native Judge)
 
-The included [`Dockerfile`](./Dockerfile) packages the obfuscated frontend, Express API, all 36 problem test suites, and native **Python 3**, **C++17 (`g++ -O2`)**, and **Java (`javac`/`java`)** compilers into an unprivileged container (`USER node`, read-only `/app`, port `8080`). On Cloud Run, USACO Arena automatically detects `/api/health` and judges submissions natively server-side without relying on Pyodide or Wandbox.
+The included [`Dockerfile`](./Dockerfile) packages the obfuscated frontend, Express API, all 38 problem test suites, and native **Python 3**, **C++17 (`g++ -O2`)**, and **Java (`javac`/`java`)** compilers into an unprivileged container (`USER node`, read-only `/app`, port `8080`). On Cloud Run, USACO Arena automatically detects `/api/health` and judges submissions natively server-side without relying on Pyodide or Wandbox.
 
 ### Option 1 — One-Command Deploy via `gcloud` (Cloud Shell or Local Terminal)
 Cloud Run's Always Free Tier includes **2 million requests**, **180,000 vCPU-seconds**, and **360,000 GiB-seconds** per month in `us-west1`, `us-central1`, and `us-east1` when scaled to zero (`--min-instances=0`):
