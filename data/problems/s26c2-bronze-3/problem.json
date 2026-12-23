@@ -1,0 +1,80 @@
+{
+  "id": "s26c2-bronze-3",
+  "order": 47,
+  "cpid": 1565,
+  "track": "modern-bronze",
+  "contest": "USACO 2025-2026 Second Contest",
+  "division": "Bronze",
+  "number": 3,
+  "title": "Purchasing Milk",
+  "difficulty": "Normal",
+  "recommendedTag": "2026–27 Bronze Prep — Powers-of-2 Greedy",
+  "sourceUrl": "https://usaco.org/index.php?page=viewproblem2&cpid=1565",
+  "resultsUrl": "https://usaco.org/index.php?page=season26contest2results",
+  "editorialUrl": "https://usaco.org/current/data/sol_prob3_bronze_season26contest2.html",
+  "guideModule": "Introduction to Greedy Algorithms",
+  "guideUrl": "https://usaco.guide/bronze/intro-greedy",
+  "credits": "Chongtian Ma",
+  "limits": {
+    "timeLimitCppMs": 2000,
+    "timeLimitPythonMs": 4000,
+    "timeLimitJavaMs": 4000,
+    "memoryLimitMb": 256
+  },
+  "tags": ["Greedy", "Binary / Powers of 2", "64-bit Integers", "2024–26 Bronze"],
+  "whyItMatters": "2026–27 Modern Bronze Readiness Pack (2025–26 Season!): A classic competitive-programming superpower — relaxing costs via price[i] = min(price[i], 2 * price[i−1]) so larger bundles are never overpriced, then greedily decomposing any target x from bit 30 down to bit 0 while testing one \"round-up\" overbuy at every step!",
+  "statement": {
+    "paragraphs": [
+      "Farmer John sells milk through N bulk deals (1 ≤ N ≤ 100,000). Deal i (1-indexed) gives exactly 2^(i−1) buckets of milk for aᵢ moonies (1 ≤ aᵢ ≤ 10⁹, strictly increasing a₁ < a₂ < … < aₙ). Each deal may be bought any non-negative number of times.",
+      "Answer Q independent queries (1 ≤ Q ≤ 10,000): given a target x (1 ≤ x ≤ 10⁹), compute the minimum total cost to purchase AT LEAST x buckets of milk (overbuying is allowed if cheaper!)."
+    ],
+    "inputFormat": [
+      "Line 1 contains two integers N and Q (1 ≤ N ≤ 100,000, 1 ≤ Q ≤ 10,000).",
+      "Line 2 contains N space-separated strictly increasing integers a₁, a₂, …, aₙ (1 ≤ aᵢ ≤ 10⁹).",
+      "Each of the next Q lines contains a single integer x (1 ≤ x ≤ 10⁹)."
+    ],
+    "outputFormat": [
+      "Output Q lines: the minimum moonies required to obtain at least x buckets for each query. Use 64-bit integers (long long / long)."
+    ],
+    "sampleInput": "2 4\n10 15\n1\n2\n6\n7",
+    "sampleOutput": "10\n15\n45\n55",
+    "sampleExplanation": [
+      {
+        "title": "Combining 1-Bucket (10) and 2-Bucket (15) Deals",
+        "detail": "1 bucket → 10; 2 buckets → 15; 6 buckets → three 2-bucket deals = 45; 7 buckets → three 2-bucket deals + one 1-bucket deal = 55 (cheaper than four 2-bucket deals = 60).",
+        "steps": "x=6: 3×15 = 45  |  x=7: min(3×15 + 10 = 55, 4×15 = 60) = 55"
+      }
+    ]
+  },
+  "hints": [
+    {
+      "level": 1,
+      "title": "You Never Need Deals Beyond Index 30!",
+      "body": "Since x ≤ 10⁹ < 2³⁰ and the prices aᵢ are strictly increasing, buying even ONE copy of deal 32 (2³¹ buckets) is strictly more expensive than buying one copy of deal 31 (2³⁰ buckets), which already covers ANY query x ≤ 10⁹! Cap your effective deals at M = min(N, 31)."
+    },
+    {
+      "level": 2,
+      "title": "Normalize Prices First: price[i] = min(price[i], 2 * price[i − 1])",
+      "body": "What if buying two 2^(i−1)-bucket deals is cheaper than one 2^i-bucket deal? Update price[i] = min(price[i], 2 * price[i − 1]) for i = 1..M−1 (use 64-bit integers!). Now every deal i is guaranteed to have the best possible cost per bucket among all deals 0..i."
+    },
+    {
+      "level": 3,
+      "title": "Top-Down Greedy + Round-Up Overbuy Check",
+      "body": "Walk j from M − 1 down to 0 maintaining remaining x and curCost = 0: buy cnt = x // (1 << j) copies of deal j (handling x ≥ 2^(M−1) automatically!), subtract cnt * (1 << j) from x, and add cnt * price[j] to curCost. If x == 0, update minCost = min(minCost, curCost) and break. Otherwise, test overbuying 1 extra copy of deal j right now: minCost = min(minCost, curCost + price[j])!"
+    }
+  ],
+  "editorial": {
+    "summary": "Only the first M = min(N, 31) deals can ever be optimal since 2³⁰ > 10⁹ and prices strictly increase. Relax price[i] = min(price[i], 2 * price[i−1]) in 64-bit integers. For each query x, sweep j from M − 1 down to 0, taking cnt = x // 2^j copies of deal j while also updating the best overbuy candidate curCost + price[j] whenever remainder x > 0.",
+    "complexity": "Time: O(N + 31 · Q)  |  Space: O(min(N, 31))",
+    "solutions": {
+      "python": "import sys\n\ndef solve():\n    data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    n = data[0]\n    q = data[1]\n    m = min(n, 31)\n    price = data[2:2 + m]\n    for i in range(1, m):\n        twice = price[i - 1] << 1\n        if twice < price[i]:\n            price[i] = twice\n\n    idx = 2 + n\n    out = [\"\"] * q\n    for qi in range(q):\n        x = data[idx]\n        idx += 1\n        min_cost = 10**18\n        cur_cost = 0\n        for j in range(m - 1, -1, -1):\n            buckets = 1 << j\n            cnt = x // buckets\n            if cnt:\n                x -= cnt * buckets\n                cur_cost += cnt * price[j]\n            if x == 0:\n                if cur_cost < min_cost:\n                    min_cost = cur_cost\n                break\n            cand = cur_cost + price[j]\n            if cand < min_cost:\n                min_cost = cand\n        out[qi] = str(min_cost)\n\n    sys.stdout.write(\"\\n\".join(out) + \"\\n\")\n\nif __name__ == \"__main__\":\n    solve()\n",
+      "cpp": "#include <algorithm>\n#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int n, q;\n    if (!(cin >> n >> q)) return 0;\n    int m = min(n, 31);\n    vector<long long> price(m);\n    for (int i = 0; i < n; i++) {\n        long long a;\n        cin >> a;\n        if (i < m) price[i] = a;\n    }\n    for (int i = 1; i < m; i++) {\n        price[i] = min(price[i], 2 * price[i - 1]);\n    }\n    while (q--) {\n        long long x;\n        cin >> x;\n        long long minCost = 4e18;\n        long long curCost = 0;\n        for (int j = m - 1; j >= 0; j--) {\n            long long buckets = 1LL << j;\n            long long cnt = x / buckets;\n            x -= cnt * buckets;\n            curCost += cnt * price[j];\n            if (x == 0) {\n                minCost = min(minCost, curCost);\n                break;\n            }\n            minCost = min(minCost, curCost + price[j]);\n        }\n        cout << minCost << '\\n';\n    }\n    return 0;\n}\n",
+      "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        StringTokenizer st = new StringTokenizer(first);\n        int n = Integer.parseInt(st.nextToken());\n        int q = Integer.parseInt(st.nextToken());\n        int m = Math.min(n, 31);\n        long[] price = new long[m];\n        st = new StringTokenizer(br.readLine());\n        for (int i = 0; i < n; i++) {\n            while (!st.hasMoreTokens()) st = new StringTokenizer(br.readLine());\n            long a = Long.parseLong(st.nextToken());\n            if (i < m) price[i] = a;\n        }\n        for (int i = 1; i < m; i++) {\n            price[i] = Math.min(price[i], 2L * price[i - 1]);\n        }\n        StringBuilder sb = new StringBuilder();\n        for (int qi = 0; qi < q; qi++) {\n            long x = Long.parseLong(br.readLine().trim());\n            long minCost = Long.MAX_VALUE;\n            long curCost = 0L;\n            for (int j = m - 1; j >= 0; j--) {\n                long buckets = 1L << j;\n                long cnt = x / buckets;\n                x -= cnt * buckets;\n                curCost += cnt * price[j];\n                if (x == 0L) {\n                    minCost = Math.min(minCost, curCost);\n                    break;\n                }\n                minCost = Math.min(minCost, curCost + price[j]);\n            }\n            sb.append(minCost).append('\\n');\n        }\n        System.out.print(sb);\n    }\n}\n"
+    }
+  },
+  "starterCode": {
+    "python": "import sys\n\ndef solve():\n    data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    n, q = data[0], data[1]\n    a = data[2:2 + n]\n    queries = data[2 + n:2 + n + q]\n    # Cap at min(n, 31), relax price[i] = min(price[i], 2*price[i-1]), greedy + overbuy\n    sys.stdout.write(\"0\\n\" * q)\n\nif __name__ == \"__main__\":\n    solve()\n",
+    "cpp": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int n, q;\n    if (!(cin >> n >> q)) return 0;\n    vector<long long> a(n);\n    for (int i = 0; i < n; i++) cin >> a[i];\n    while (q--) {\n        long long x;\n        cin >> x;\n        // Relax price[i] = min(price[i], 2*price[i-1]) and check exact + overbuy\n        cout << 0 << '\\n';\n    }\n    return 0;\n}\n",
+    "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        StringTokenizer st = new StringTokenizer(first);\n        int n = Integer.parseInt(st.nextToken());\n        int q = Integer.parseInt(st.nextToken());\n        long[] a = new long[n];\n        st = new StringTokenizer(br.readLine());\n        for (int i = 0; i < n; i++) {\n            while (!st.hasMoreTokens()) st = new StringTokenizer(br.readLine());\n            a[i] = Long.parseLong(st.nextToken());\n        }\n        StringBuilder sb = new StringBuilder();\n        for (int i = 0; i < q; i++) {\n            long x = Long.parseLong(br.readLine().trim());\n            sb.append(0L).append('\\n');\n        }\n        System.out.print(sb);\n    }\n}\n"
+  }
+}

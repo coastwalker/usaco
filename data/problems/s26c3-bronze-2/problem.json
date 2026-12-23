@@ -1,0 +1,79 @@
+{
+  "id": "s26c3-bronze-2",
+  "order": 48,
+  "cpid": 1588,
+  "track": "modern-bronze",
+  "contest": "USACO 2025-2026 Third Contest",
+  "division": "Bronze",
+  "number": 2,
+  "title": "Strange Function",
+  "difficulty": "Normal",
+  "recommendedTag": "2026–27 Bronze Prep — Binary Pattern & Modular Math",
+  "sourceUrl": "https://usaco.org/index.php?page=viewproblem2&cpid=1588",
+  "resultsUrl": "https://usaco.org/index.php?page=season26contest3results",
+  "editorialUrl": "https://usaco.org/current/data/sol_prob2_bronze_season26contest3.html",
+  "guideModule": "Ad Hoc Problems",
+  "guideUrl": "https://usaco.guide/bronze/ad-hoc",
+  "credits": "Aidan Bai",
+  "limits": {
+    "timeLimitCppMs": 2000,
+    "timeLimitPythonMs": 4000,
+    "timeLimitJavaMs": 4000,
+    "memoryLimitMb": 256
+  },
+  "tags": ["Math", "Modular Arithmetic", "Binary Representation", "Multi-Test", "2024–26 Bronze"],
+  "whyItMatters": "2026–27 Modern Bronze Readiness Pack (2025–26 Season!): Shows the power of writing out small examples to spot a recurrence! Strings up to 200,000 digits long cannot be parsed into integers — instead, every odd digit independently contributes a precomputed power-of-2 cost modulo 10⁹ + 7.",
+  "statement": {
+    "paragraphs": [
+      "Define a function f(x) on positive integers x as follows: if x contains ANY digit other than 0 or 1, replace every digit of x with 1 if it is odd and 0 if it is even (stripping any leading zeros). Otherwise (if x consists purely of 0s and 1s), return x − 1.",
+      "For each of T independent test cases (1 ≤ T ≤ 100,000), you are given a huge positive integer x (1 ≤ x < 10^(200,000), total digits across all tests ≤ 10⁶). Output how many applications of f are needed to reach 0, modulo 10⁹ + 7."
+    ],
+    "inputFormat": [
+      "Line 1 contains T (1 ≤ T ≤ 100,000).",
+      "Each of the next T lines contains a positive integer x with no leading zeros."
+    ],
+    "outputFormat": [
+      "Output T lines: the number of steps until x reaches 0, modulo 10⁹ + 7."
+    ],
+    "sampleInput": "2\n24680\n210",
+    "sampleOutput": "1\n4",
+    "sampleExplanation": [
+      {
+        "title": "Tracing Both Samples",
+        "detail": "24680 has digits other than 0/1, and every digit is even → f(24680) = 0 in 1 step. 210 → f(210) = 010 = 10 → f(10) = 9 → f(9) = 1 → f(1) = 0 (4 steps total).",
+        "steps": "24680 → 0 (1 step)  |  210 → 10 → 9 → 1 → 0 (4 steps)"
+      }
+    ]
+  },
+  "hints": [
+    {
+      "level": 1,
+      "title": "Read x as a String & Separate the First Step!",
+      "body": "x can have up to 200,000 digits, so NEVER parse it as an int! If x contains any digit outside {'0', '1'}, the very first application of f collapses every digit to its parity (odd → 1, even → 0), costing +1 step. After that, you only ever deal with binary strings of 0s and 1s!"
+    },
+    {
+      "level": 2,
+      "title": "Trace 1, 10, 100, 1000 by Hand!",
+      "body": "Look at what happens to a decimal-looking binary string 10...0 with i trailing zeros:\n• i = 0 (1): 1 → 0 (cost[0] = 1)\n• i = 1 (10): 10 → 9 → 1 → 0 (cost[1] = 3)\n• i = 2 (100): 100 → 99 → 11 → 10 → 9 → 1 → 0 (cost[2] = 6)\nWait: subtracting 1 from 10...0 turns all i trailing 0s into 9s (all odd!), then the next f turns them into 11...1 (all i ones!). So cost[i] = 2 + (cost[0] + cost[1] + … + cost[i−1])!"
+    },
+    {
+      "level": 3,
+      "title": "Bits Contribute Independently Modulo 10⁹ + 7!",
+      "body": "Even better: for any binary number with multiple 1s, reducing the lowest 1-bit clears it to 0 using exactly cost[i] steps without touching any higher 1-bit! So precompute cost[i] mod (10⁹ + 7) once up to maxLen, then for each test x walk right-to-left (i = 0..len−1): if digit is odd, add cost[i] mod MOD; if any digit is not '0' or '1', add 1 mod MOD!"
+    }
+  ],
+  "editorial": {
+    "summary": "Read each x as a string. If any digit is not '0' or '1', the first step costs +1 and replaces each digit by its parity (odd → 1, even → 0). Thereafter, the cost to clear each 1-bit at 0-based position i from the right is independent: cost[0] = 1, and cost[i] = (2 + Σ_{j<i} cost[j]) mod (10⁹ + 7). Sum cost[i] for every odd digit (plus 1 if any digit > '1') modulo 10⁹ + 7.",
+    "complexity": "Time: O(Σ|x|)  |  Space: O(max|x|)",
+    "solutions": {
+      "python": "import sys\n\ndef solve():\n    data = sys.stdin.read().split()\n    if not data:\n        return\n    MOD = 1000000007\n    t = int(data[0])\n    nums = data[1:1 + t]\n    max_len = max((len(s) for s in nums), default=1)\n    cost = [1] * max_len\n    pref = 1\n    for i in range(1, max_len):\n        c = (pref + 2) % MOD\n        cost[i] = c\n        pref = (pref + c) % MOD\n\n    out = [\"\"] * t\n    for qi, x in enumerate(nums):\n        ans = 0\n        has_other = False\n        n = len(x)\n        for i in range(n):\n            ch = x[n - 1 - i]\n            if ch != \"0\":\n                if ch != \"1\":\n                    has_other = True\n                if (ord(ch) - 48) & 1:\n                    ans += cost[i]\n                    if ans >= MOD:\n                        ans -= MOD\n        if has_other:\n            ans += 1\n            if ans >= MOD:\n                ans -= MOD\n        out[qi] = str(ans)\n\n    sys.stdout.write(\"\\n\".join(out) + \"\\n\")\n\nif __name__ == \"__main__\":\n    solve()\n",
+      "cpp": "#include <algorithm>\n#include <iostream>\n#include <string>\n#include <vector>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    const long long MOD = 1000000007LL;\n    int t;\n    if (!(cin >> t)) return 0;\n    vector<string> nums(t);\n    int maxLen = 1;\n    for (int i = 0; i < t; i++) {\n        cin >> nums[i];\n        maxLen = max(maxLen, (int)nums[i].size());\n    }\n    vector<long long> cost(maxLen, 1);\n    long long pref = 1;\n    for (int i = 1; i < maxLen; i++) {\n        cost[i] = (pref + 2) % MOD;\n        pref = (pref + cost[i]) % MOD;\n    }\n    for (const string& x : nums) {\n        long long ans = 0;\n        bool hasOther = false;\n        int n = (int)x.size();\n        for (int i = 0; i < n; i++) {\n            char ch = x[n - 1 - i];\n            if (ch != '0' && ch != '1') hasOther = true;\n            if ((ch - '0') & 1) {\n                ans += cost[i];\n                if (ans >= MOD) ans -= MOD;\n            }\n        }\n        if (hasOther) {\n            ans++;\n            if (ans >= MOD) ans -= MOD;\n        }\n        cout << ans << '\\n';\n    }\n    return 0;\n}\n",
+      "java": "import java.io.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        final int MOD = 1_000_000_007;\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        int t = Integer.parseInt(first.trim());\n        String[] nums = new String[t];\n        int maxLen = 1;\n        for (int i = 0; i < t; i++) {\n            String s = br.readLine().trim();\n            nums[i] = s;\n            if (s.length() > maxLen) maxLen = s.length();\n        }\n        int[] cost = new int[maxLen];\n        cost[0] = 1;\n        long pref = 1;\n        for (int i = 1; i < maxLen; i++) {\n            long c = (pref + 2) % MOD;\n            cost[i] = (int) c;\n            pref = (pref + c) % MOD;\n        }\n        StringBuilder sb = new StringBuilder();\n        for (int qi = 0; qi < t; qi++) {\n            String x = nums[qi];\n            int n = x.length();\n            int ans = 0;\n            boolean hasOther = false;\n            for (int i = 0; i < n; i++) {\n                char ch = x.charAt(n - 1 - i);\n                if (ch != '0' && ch != '1') hasOther = true;\n                if (((ch - '0') & 1) == 1) {\n                    ans += cost[i];\n                    if (ans >= MOD) ans -= MOD;\n                }\n            }\n            if (hasOther) {\n                ans++;\n                if (ans >= MOD) ans -= MOD;\n            }\n            sb.append(ans).append('\\n');\n        }\n        System.out.print(sb);\n    }\n}\n"
+    }
+  },
+  "starterCode": {
+    "python": "import sys\n\ndef solve():\n    data = sys.stdin.read().split()\n    if not data:\n        return\n    MOD = 1000000007\n    t = int(data[0])\n    nums = data[1:1 + t]\n    # Precompute cost[i] mod MOD for clearing a 1-bit with i trailing zeros\n    sys.stdout.write(\"0\\n\" * t)\n\nif __name__ == \"__main__\":\n    solve()\n",
+    "cpp": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int t;\n    if (!(cin >> t)) return 0;\n    while (t--) {\n        string x;\n        cin >> x;\n        // Read x as a string! Precompute cost[i] mod 1e9+7 for each bit position\n        cout << 0 << '\\n';\n    }\n    return 0;\n}\n",
+    "java": "import java.io.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        int t = Integer.parseInt(first.trim());\n        StringBuilder sb = new StringBuilder();\n        for (int i = 0; i < t; i++) {\n            String x = br.readLine().trim();\n            // Read x as a String! Precompute cost[i] mod 1e9+7 for each bit position\n            sb.append(0).append('\\n');\n        }\n        System.out.print(sb);\n    }\n}\n"
+  }
+}

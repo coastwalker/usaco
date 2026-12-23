@@ -1,0 +1,81 @@
+{
+  "id": "dec24-bronze-3",
+  "order": 41,
+  "cpid": 1445,
+  "track": "modern-bronze",
+  "contest": "USACO 2024 December Contest",
+  "division": "Bronze",
+  "number": 3,
+  "title": "It's Mooin' Time",
+  "difficulty": "Normal",
+  "recommendedTag": "2026–27 Bronze Prep — String Frequency & Local Updates",
+  "sourceUrl": "https://usaco.org/index.php?page=viewproblem2&cpid=1445",
+  "resultsUrl": "https://usaco.org/index.php?page=dec24results",
+  "editorialUrl": "https://usaco.org/current/data/sol_prob3_bronze_dec24.html",
+  "guideModule": "Introduction to Sets & Maps",
+  "guideUrl": "https://usaco.guide/bronze/intro-sets",
+  "credits": "Suhas Nagar",
+  "limits": {
+    "timeLimitCppMs": 2000,
+    "timeLimitPythonMs": 4000,
+    "timeLimitJavaMs": 4000,
+    "memoryLimitMb": 256
+  },
+  "tags": ["Strings", "Frequency Array", "Local Updates", "2024–26 Bronze"],
+  "whyItMatters": "2026–27 Modern Bronze Readiness Pack: Teaches how to handle single-character edits on a long string (N ≤ 20,000) in O(26 · N) instead of rescanning the entire string. When s[i] changes, only the three length-3 substrings starting at i − 2, i − 1, and i are affected!",
+  "statement": {
+    "paragraphs": [
+      "You are given a lowercase string of length N (3 ≤ N ≤ 20,000) and a frequency threshold F (1 ≤ F ≤ N). A 3-character substring c₁c₂c₃ is called a \"moo\" if c₁ ≠ c₂ and c₂ = c₃ (for example, \"moo\" or \"aqq\").",
+      "The file download may have been slightly corrupted: at most ONE character in the string might actually be a different lowercase letter ('a'–'z') than in the original text.",
+      "List every distinct \"moo\" that could occur at least F times in the original (possibly 1-character-edited) string, sorted in alphabetical order."
+    ],
+    "inputFormat": [
+      "Line 1 contains two integers N and F (3 ≤ N ≤ 20,000, 1 ≤ F ≤ N).",
+      "Line 2 contains a string s of length N consisting of lowercase English letters."
+    ],
+    "outputFormat": [
+      "Line 1: an integer K, the number of distinct possible moos.",
+      "Lines 2 through K + 1: the K moos, one per line, in alphabetical order. (If K = 0, print only 0.)"
+    ],
+    "sampleInput": "10 2\nzzmoozzmoo",
+    "sampleOutput": "1\nmoo",
+    "sampleExplanation": [
+      {
+        "title": "Checking Uncorrupted and 1-Edit Counts",
+        "detail": "\"moo\" already appears twice (at indices 2..4 and 7..9). Changing any single character cannot bring any other valid abb pattern (like \"zmo\" isn't valid, \"ozz\" appears once) up to 2 occurrences, so only \"moo\" qualifies.",
+        "steps": "count[\"moo\"] = 2 ≥ F=2  |  max count of any other abb after 1 edit < 2  ⇒  1: moo"
+      }
+    ]
+  },
+  "hints": [
+    {
+      "level": 1,
+      "title": "Only 3 Substrings Change When You Modify s[i]",
+      "body": "Trying all 26N single-character edits and rescanning the whole string takes O(26 · N²), which times out for N = 20,000. Notice that altering s[i] ONLY affects the three length-3 windows starting at i − 2, i − 1, and i!"
+    },
+    {
+      "level": 2,
+      "title": "Maintain a 26 × 26 Frequency Table With Undo",
+      "body": "Encode each valid moo abb (a ≠ b) as the pair (a, b) in a 26 × 26 table cnt[a][b], and keep a boolean table valid[a][b]. Mark all initial moos with cnt[a][b] ≥ F. Then for each position i = 0..N−1: decrement windows i−2, i−1, i; try each replacement letter c in 0..25, increment windows i−2, i−1, i, mark any ≥ F in valid, and decrement again; finally restore original s[i] and re-increment."
+    },
+    {
+      "level": 3,
+      "title": "Looping (a, b) Gives Alphabetical Output Automatically",
+      "body": "Iterate a from 0 to 25 and b from 0 to 25 (skipping a == b). Collecting every (a, b) with valid[a][b] == true automatically outputs all answers in exact alphabetical order with no sorting needed!"
+    }
+  ],
+  "editorial": {
+    "summary": "Keep a 26 × 26 frequency table cnt[a][b] for valid abb moos (a ≠ b). Seed valid[a][b] with every moo initially occurring ≥ F times. For each index i, temporarily remove the up to three windows containing i, test each of the 26 replacement letters by adding those three windows back and checking ≥ F, then undo the edit and restore counts. Total work is O(26 · N).",
+    "complexity": "Time: O(26 · N)  |  Space: O(N + 26²)",
+    "solutions": {
+      "python": "import sys\n\ndef solve():\n    data = sys.stdin.read().split()\n    if not data:\n        return\n    n = int(data[0])\n    f = int(data[1])\n    s = [ord(ch) - 97 for ch in data[2]]\n\n    cnt = [[0] * 26 for _ in range(26)]\n    valid = [[False] * 26 for _ in range(26)]\n\n    def upd(pos, delta):\n        if 0 <= pos <= n - 3:\n            a = s[pos]\n            b = s[pos + 1]\n            if b == s[pos + 2] and a != b:\n                v = cnt[a][b] + delta\n                cnt[a][b] = v\n                if delta > 0 and v >= f:\n                    valid[a][b] = True\n\n    for i in range(n - 2):\n        upd(i, 1)\n\n    for i in range(n):\n        orig = s[i]\n        upd(i - 2, -1)\n        upd(i - 1, -1)\n        upd(i, -1)\n        for ch in range(26):\n            if ch == orig:\n                continue\n            s[i] = ch\n            upd(i - 2, 1)\n            upd(i - 1, 1)\n            upd(i, 1)\n            upd(i - 2, -1)\n            upd(i - 1, -1)\n            upd(i, -1)\n        s[i] = orig\n        upd(i - 2, 1)\n        upd(i - 1, 1)\n        upd(i, 1)\n\n    ans = []\n    for a in range(26):\n        ca = chr(97 + a)\n        row = valid[a]\n        for b in range(26):\n            if row[b]:\n                cb = chr(97 + b)\n                ans.append(ca + cb + cb)\n\n    if ans:\n        sys.stdout.write(f\"{len(ans)}\\n\" + \"\\n\".join(ans) + \"\\n\")\n    else:\n        sys.stdout.write(\"0\\n\")\n\nif __name__ == \"__main__\":\n    solve()\n",
+      "cpp": "#include <iostream>\n#include <string>\n#include <vector>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int n, f;\n    string str;\n    if (!(cin >> n >> f >> str)) return 0;\n    vector<int> s(n);\n    for (int i = 0; i < n; i++) s[i] = str[i] - 'a';\n\n    int cnt[26][26] = {};\n    bool valid[26][26] = {};\n\n    auto upd = [&](int pos, int delta) {\n        if (pos < 0 || pos + 2 >= n) return;\n        int a = s[pos], b = s[pos + 1];\n        if (b == s[pos + 2] && a != b) {\n            cnt[a][b] += delta;\n            if (delta > 0 && cnt[a][b] >= f) valid[a][b] = true;\n        }\n    };\n\n    for (int i = 0; i <= n - 3; i++) upd(i, 1);\n\n    for (int i = 0; i < n; i++) {\n        int orig = s[i];\n        upd(i - 2, -1);\n        upd(i - 1, -1);\n        upd(i, -1);\n        for (int ch = 0; ch < 26; ch++) {\n            if (ch == orig) continue;\n            s[i] = ch;\n            upd(i - 2, 1);\n            upd(i - 1, 1);\n            upd(i, 1);\n            upd(i - 2, -1);\n            upd(i - 1, -1);\n            upd(i, -1);\n        }\n        s[i] = orig;\n        upd(i - 2, 1);\n        upd(i - 1, 1);\n        upd(i, 1);\n    }\n\n    vector<string> ans;\n    for (int a = 0; a < 26; a++) {\n        for (int b = 0; b < 26; b++) {\n            if (valid[a][b]) {\n                string m;\n                m.push_back(char('a' + a));\n                m.push_back(char('a' + b));\n                m.push_back(char('a' + b));\n                ans.push_back(m);\n            }\n        }\n    }\n    cout << ans.size() << '\\n';\n    for (const string& m : ans) cout << m << '\\n';\n    return 0;\n}\n",
+      "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    static int n, f;\n    static int[] s;\n    static int[][] cnt = new int[26][26];\n    static boolean[][] valid = new boolean[26][26];\n\n    static void upd(int pos, int delta) {\n        if (pos < 0 || pos + 2 >= n) return;\n        int a = s[pos], b = s[pos + 1];\n        if (b == s[pos + 2] && a != b) {\n            cnt[a][b] += delta;\n            if (delta > 0 && cnt[a][b] >= f) valid[a][b] = true;\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        StringTokenizer st = new StringTokenizer(first);\n        n = Integer.parseInt(st.nextToken());\n        f = Integer.parseInt(st.nextToken());\n        String str = br.readLine().trim();\n        s = new int[n];\n        for (int i = 0; i < n; i++) s[i] = str.charAt(i) - 'a';\n\n        for (int i = 0; i <= n - 3; i++) upd(i, 1);\n\n        for (int i = 0; i < n; i++) {\n            int orig = s[i];\n            upd(i - 2, -1);\n            upd(i - 1, -1);\n            upd(i, -1);\n            for (int ch = 0; ch < 26; ch++) {\n                if (ch == orig) continue;\n                s[i] = ch;\n                upd(i - 2, 1);\n                upd(i - 1, 1);\n                upd(i, 1);\n                upd(i - 2, -1);\n                upd(i - 1, -1);\n                upd(i, -1);\n            }\n            s[i] = orig;\n            upd(i - 2, 1);\n            upd(i - 1, 1);\n            upd(i, 1);\n        }\n\n        List<String> ans = new ArrayList<>();\n        for (int a = 0; a < 26; a++) {\n            for (int b = 0; b < 26; b++) {\n                if (valid[a][b]) {\n                    ans.add(\"\" + (char) ('a' + a) + (char) ('a' + b) + (char) ('a' + b));\n                }\n            }\n        }\n        StringBuilder sb = new StringBuilder();\n        sb.append(ans.size()).append('\\n');\n        for (String m : ans) sb.append(m).append('\\n');\n        System.out.print(sb);\n    }\n}\n"
+    }
+  },
+  "starterCode": {
+    "python": "import sys\n\ndef solve():\n    data = sys.stdin.read().split()\n    if not data:\n        return\n    n, f = int(data[0]), int(data[1])\n    s = data[2]\n    # Maintain 26x26 counts and update only windows i-2, i-1, i per edit\n    print(0)\n\nif __name__ == \"__main__\":\n    solve()\n",
+    "cpp": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int n, f;\n    string s;\n    if (!(cin >> n >> f >> s)) return 0;\n    // Maintain 26x26 counts and update only windows i-2, i-1, i per edit\n    cout << 0 << '\\n';\n    return 0;\n}\n",
+    "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        StringTokenizer st = new StringTokenizer(first);\n        int n = Integer.parseInt(st.nextToken());\n        int f = Integer.parseInt(st.nextToken());\n        String s = br.readLine().trim();\n        // Maintain 26x26 counts and update only windows i-2, i-1, i per edit\n        System.out.println(0);\n    }\n}\n"
+  }
+}

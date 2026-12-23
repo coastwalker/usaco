@@ -1,0 +1,76 @@
+{
+  "id": "cses-1622",
+  "order": 39,
+  "cpid": 1622,
+  "contest": "CSES Problem Set",
+  "division": "Bronze",
+  "number": 1622,
+  "title": "Creating Strings",
+  "difficulty": "Easy",
+  "recommendedTag": "Cycle 6 — Recursion & Backtracking (CSES 1622)",
+  "sourceUrl": "https://cses.fi/problemset/task/1622",
+  "guideModule": "Complete Search with Recursion",
+  "guideUrl": "https://usaco.guide/bronze/complete-rec",
+  "credits": "CSES / USACO Guide Bronze",
+  "limits": {
+    "timeLimitCppMs": 1000,
+    "timeLimitPythonMs": 4000,
+    "timeLimitJavaMs": 4000,
+    "memoryLimitMb": 512
+  },
+  "tags": ["Recursion", "Backtracking", "Permutations", "Frequency Array", "CSES"],
+  "whyItMatters": "Cycle 6, Topic 1 — Complete Search with Recursion & Backtracking: Creating Strings is the cleanest drill for recursive generation with duplicates. Instead of generating all n! index permutations and deduplicating with a set + sort, backtracking over a 26-letter frequency array automatically skips duplicates and emits every distinct string in exact alphabetical order.",
+  "statement": {
+    "paragraphs": [
+      "You are given a string of length n (1 ≤ n ≤ 8) consisting of lowercase English letters ('a' through 'z').",
+      "Generate all distinct strings that can be formed by rearranging its characters. Output the total number of distinct strings first, followed by each string in strictly increasing alphabetical order."
+    ],
+    "inputFormat": [
+      "A single line containing a string of n lowercase English letters (1 ≤ n ≤ 8)."
+    ],
+    "outputFormat": [
+      "Line 1: an integer k, the number of distinct rearrangements.",
+      "Lines 2 through k + 1: the k distinct strings, one per line, in alphabetical order."
+    ],
+    "sampleInput": "aabac",
+    "sampleOutput": "20\naaabc\naaacb\naabac\naabca\naacab\naacba\nabaac\nabaca\nabcaa\nacaab\nacaba\nacbaa\nbaaac\nbaaca\nbacaa\nbcaaa\ncaaab\ncaaba\ncabaa\ncbaaa",
+    "sampleExplanation": [
+      {
+        "title": "Counting With Repeated Letters",
+        "detail": "The string \"aabac\" has length 5 with three 'a's, one 'b', and one 'c'. By the multinomial formula, there are 5! / (3! · 1! · 1!) = 120 / 6 = 20 distinct permutations, printed alphabetically from \"aaabc\" to \"cbaaa\".",
+        "steps": "charCount = {a: 3, b: 1, c: 1}  ⇒  try a, b, c in order at each position  ⇒  20 unique strings"
+      }
+    ]
+  },
+  "hints": [
+    {
+      "level": 1,
+      "title": "Count Character Frequencies First",
+      "body": "Instead of tracking a boolean used[i] array over input indices (which generates duplicate permutations whenever two letters match), build an array charCount[26] counting how many times each letter 'a' through 'z' appears in the input string."
+    },
+    {
+      "level": 2,
+      "title": "Recurse in Alphabetical Order",
+      "body": "Write a recursive function search(curr): Base case: if len(curr) == n, append curr to your results list and return. Recursive step: loop c from 0 to 25 ('a' through 'z'). If charCount[c] > 0: (1) decrement charCount[c] by 1, (2) call search(curr + letter(c)), (3) restore charCount[c] by incrementing it back by 1 (backtracking!)."
+    },
+    {
+      "level": 3,
+      "title": "Automatic Deduplication, Sorting & Fast Buffered Output",
+      "body": "Because you try each distinct letter once per position whenever charCount[c] > 0 and always loop c from 'a' to 'z', every generated string is guaranteed unique and appended in alphabetical order! Buffer all lines before printing (sys.stdout.write(\"\\n\".join(results) + \"\\n\") in Python, StringBuilder in Java) — calling print() 40,320 times can be slow."
+    }
+  ],
+  "editorial": {
+    "summary": "Build a 26-entry character frequency array charCount[0..25] and run recursive backtracking choosing letters from 'a' to 'z' whenever charCount[c] > 0, decrementing before the recursive call and restoring afterward. This avoids duplicates and produces all distinct permutations in exact alphabetical order with buffered output.",
+    "complexity": "Time: O(n · n!)  |  Space: O(n · n!) output buffer (O(n) recursion stack)",
+    "solutions": {
+      "python": "import sys\n\ndef solve():\n    data = sys.stdin.read().split()\n    if not data:\n        return\n    s = data[0]\n    n = len(s)\n    cnt = [0] * 26\n    for ch in s:\n        cnt[ord(ch) - 97] += 1\n\n    letters = [chr(97 + i) for i in range(26)]\n    active = [i for i in range(26) if cnt[i] > 0]\n    results = []\n    curr = []\n\n    def search():\n        if len(curr) == n:\n            results.append(\"\".join(curr))\n            return\n        for c in active:\n            if cnt[c] > 0:\n                cnt[c] -= 1\n                curr.append(letters[c])\n                search()\n                curr.pop()\n                cnt[c] += 1\n\n    search()\n    sys.stdout.write(f\"{len(results)}\\n\" + \"\\n\".join(results) + \"\\n\")\n\nif __name__ == \"__main__\":\n    solve()\n",
+      "cpp": "#include <iostream>\n#include <string>\n#include <vector>\nusing namespace std;\n\nint n;\nint cnt[26];\nstring curr;\nvector<string> results;\n\nvoid search() {\n    if ((int)curr.size() == n) {\n        results.push_back(curr);\n        return;\n    }\n    for (int c = 0; c < 26; c++) {\n        if (cnt[c] > 0) {\n            cnt[c]--;\n            curr.push_back(char('a' + c));\n            search();\n            curr.pop_back();\n            cnt[c]++;\n        }\n    }\n}\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    string s;\n    if (!(cin >> s)) return 0;\n    n = (int)s.size();\n    for (char ch : s) cnt[ch - 'a']++;\n    search();\n    cout << results.size() << '\\n';\n    for (const string& r : results) cout << r << '\\n';\n    return 0;\n}\n",
+      "java": "import java.io.*;\n\npublic class Main {\n    static int n;\n    static int[] cnt = new int[26];\n    static StringBuilder curr = new StringBuilder();\n    static StringBuilder out = new StringBuilder();\n    static int total = 0;\n\n    static void search() {\n        if (curr.length() == n) {\n            total++;\n            out.append(curr).append('\\n');\n            return;\n        }\n        for (int c = 0; c < 26; c++) {\n            if (cnt[c] > 0) {\n                cnt[c]--;\n                curr.append((char) ('a' + c));\n                search();\n                curr.deleteCharAt(curr.length() - 1);\n                cnt[c]++;\n            }\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String s = br.readLine();\n        if (s == null) return;\n        s = s.trim();\n        n = s.length();\n        for (int i = 0; i < n; i++) cnt[s.charAt(i) - 'a']++;\n        search();\n        StringBuilder ans = new StringBuilder();\n        ans.append(total).append('\\n').append(out);\n        System.out.print(ans);\n    }\n}\n"
+    }
+  },
+  "starterCode": {
+    "python": "import sys\n\ndef solve():\n    data = sys.stdin.read().split()\n    if not data:\n        return\n    s = data[0]\n    # Build a 26-letter frequency array and recurse in alphabetical order\n    print(1)\n    print(s)\n\nif __name__ == \"__main__\":\n    solve()\n",
+    "cpp": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    string s;\n    if (!(cin >> s)) return 0;\n    // Build a 26-letter frequency array and recurse in alphabetical order\n    cout << 1 << '\\n' << s << '\\n';\n    return 0;\n}\n",
+    "java": "import java.io.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String s = br.readLine();\n        if (s == null) return;\n        s = s.trim();\n        // Build a 26-letter frequency array and recurse in alphabetical order\n        System.out.println(1);\n        System.out.println(s);\n    }\n}\n"
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "id": "feb25-bronze-2",
+  "order": 42,
+  "cpid": 1492,
+  "track": "modern-bronze",
+  "contest": "USACO 2025 February Contest",
+  "division": "Bronze",
+  "number": 2,
+  "title": "Making Mexes",
+  "difficulty": "Easy",
+  "recommendedTag": "2026–27 Bronze Prep — Frequency & MEX Greedy",
+  "sourceUrl": "https://usaco.org/index.php?page=viewproblem2&cpid=1492",
+  "resultsUrl": "https://usaco.org/index.php?page=feb25results",
+  "editorialUrl": "https://usaco.org/current/data/sol_prob2_bronze_feb25.html",
+  "guideModule": "Introduction to Greedy Algorithms",
+  "guideUrl": "https://usaco.guide/bronze/intro-greedy",
+  "credits": "Benjamin Qi",
+  "limits": {
+    "timeLimitCppMs": 2000,
+    "timeLimitPythonMs": 4000,
+    "timeLimitJavaMs": 4000,
+    "memoryLimitMb": 256
+  },
+  "tags": ["Greedy", "Frequency Array", "MEX", "2024–26 Bronze"],
+  "whyItMatters": "2026–27 Modern Bronze Readiness Pack: Classic modern Bronze Problem 2 — turns a scary-sounding operation question over N = 200,000 elements into a 5-line O(N) scan using one sharp observation: changing copies of i can simultaneously fill missing values smaller than i!",
+  "statement": {
+    "paragraphs": [
+      "You are given an array of N integers a₁, a₂, …, aₙ (1 ≤ N ≤ 200,000, 0 ≤ aᵢ ≤ N). In a single operation, you may replace any element with any non-negative integer.",
+      "The mex (minimum excluded value) of an array is the smallest non-negative integer that does not appear anywhere in it. For every target value i from 0 through N inclusive, compute the minimum number of operations needed to make the array's mex equal to i."
+    ],
+    "inputFormat": [
+      "Line 1 contains a single integer N (1 ≤ N ≤ 200,000).",
+      "Line 2 contains N space-separated integers a₁, a₂, …, aₙ (0 ≤ aᵢ ≤ N)."
+    ],
+    "outputFormat": [
+      "Output N + 1 lines: line i + 1 (for i = 0 … N) contains the minimum number of operations to make mex(a) = i."
+    ],
+    "sampleInput": "4\n2 2 2 0",
+    "sampleOutput": "1\n0\n3\n1\n2",
+    "sampleExplanation": [
+      {
+        "title": "Why Answer[i] = max(cnt[i], missingBelow[i])",
+        "detail": "Frequency counts are cnt = [1, 0, 3, 0, 0]. For i = 0: remove the one 0 (1 op). For i = 1: 0 is present and 1 is absent (0 ops). For i = 2: remove all three 2s, using one of them to fill missing 1 (max(3, 1) = 3 ops). For i = 3: fill missing 1 (max(0, 1) = 1 op). For i = 4: fill missing 1 and 3 (max(0, 2) = 2 ops).",
+        "steps": "cnt = [1, 0, 3, 0, 0]  |  missing = [0, 0, 1, 1, 2]  ⇒  max = [1, 0, 3, 1, 2]"
+      }
+    ]
+  },
+  "hints": [
+    {
+      "level": 1,
+      "title": "Two Conditions for mex(a) == i",
+      "body": "For the mex of a to be exactly i, two things must hold: (1) NO element of a may equal i (so all cnt[i] occurrences of i must be overwritten), and (2) EVERY integer in {0, 1, …, i − 1} must appear at least once (so all missing values < i must be filled)."
+    },
+    {
+      "level": 2,
+      "title": "Reuse Moves! The max(cnt[i], missing) Formula",
+      "body": "Every single operation overwriting a copy of i can either fill one missing value in [0..i−1], or turn into a harmless huge value (like N + 1) if no missing values remain! And if there are more missing values than cnt[i], notice there are always enough duplicate/larger elements available in an array of length N to fill all i slots. Therefore, the minimum operations is ALWAYS max(cnt[i], missing_lt_i)!"
+    },
+    {
+      "level": 3,
+      "title": "Fast O(N) Sweep & Buffered Output",
+      "body": "Track missing_lt_i = 0. Loop i from 0 to N: append max(cnt[i], missing_lt_i) to your output buffer, and if cnt[i] == 0, increment missing_lt_i! Since N ≤ 200,000, buffer all N + 1 lines before printing."
+    }
+  ],
+  "editorial": {
+    "summary": "Count frequencies cnt[0..N]. Sweep i from 0 to N while maintaining missing, the count of values in [0, i−1] absent from the array. Every copy of i must be changed and every missing value below i must be created, and those edits can overlap one-for-one, so the exact answer for target i is max(cnt[i], missing).",
+    "complexity": "Time: O(N)  |  Space: O(N)",
+    "solutions": {
+      "python": "import sys\n\ndef solve():\n    data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    n = data[0]\n    cnt = [0] * (n + 1)\n    for x in data[1:1 + n]:\n        cnt[x] += 1\n\n    missing = 0\n    out = [\"\"] * (n + 1)\n    for i in range(n + 1):\n        c = cnt[i]\n        out[i] = str(c if c > missing else missing)\n        if c == 0:\n            missing += 1\n\n    sys.stdout.write(\"\\n\".join(out) + \"\\n\")\n\nif __name__ == \"__main__\":\n    solve()\n",
+      "cpp": "#include <algorithm>\n#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int n;\n    if (!(cin >> n)) return 0;\n    vector<int> cnt(n + 1, 0);\n    for (int i = 0; i < n; i++) {\n        int x;\n        cin >> x;\n        cnt[x]++;\n    }\n    int missing = 0;\n    for (int i = 0; i <= n; i++) {\n        cout << max(cnt[i], missing) << '\\n';\n        if (cnt[i] == 0) missing++;\n    }\n    return 0;\n}\n",
+      "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        int n = Integer.parseInt(first.trim());\n        int[] cnt = new int[n + 1];\n        StringTokenizer st = new StringTokenizer(br.readLine());\n        for (int i = 0; i < n; i++) {\n            while (!st.hasMoreTokens()) st = new StringTokenizer(br.readLine());\n            cnt[Integer.parseInt(st.nextToken())]++;\n        }\n        int missing = 0;\n        StringBuilder sb = new StringBuilder();\n        for (int i = 0; i <= n; i++) {\n            sb.append(Math.max(cnt[i], missing)).append('\\n');\n            if (cnt[i] == 0) missing++;\n        }\n        System.out.print(sb);\n    }\n}\n"
+    }
+  },
+  "starterCode": {
+    "python": "import sys\n\ndef solve():\n    data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    n = data[0]\n    a = data[1:1 + n]\n    # Count frequencies cnt[0..n] and track how many values < i are missing\n    sys.stdout.write(\"0\\n\" * (n + 1))\n\nif __name__ == \"__main__\":\n    solve()\n",
+    "cpp": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int n;\n    if (!(cin >> n)) return 0;\n    vector<int> a(n);\n    for (int i = 0; i < n; i++) cin >> a[i];\n    // Count frequencies cnt[0..n] and track how many values < i are missing\n    for (int i = 0; i <= n; i++) cout << 0 << '\\n';\n    return 0;\n}\n",
+    "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        int n = Integer.parseInt(first.trim());\n        int[] a = new int[n];\n        StringTokenizer st = new StringTokenizer(br.readLine());\n        for (int i = 0; i < n; i++) {\n            while (!st.hasMoreTokens()) st = new StringTokenizer(br.readLine());\n            a[i] = Integer.parseInt(st.nextToken());\n        }\n        // Count frequencies cnt[0..n] and track how many values < i are missing\n        StringBuilder sb = new StringBuilder();\n        for (int i = 0; i <= n; i++) sb.append(0).append('\\n');\n        System.out.print(sb);\n    }\n}\n"
+  }
+}

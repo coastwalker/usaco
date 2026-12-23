@@ -1,0 +1,79 @@
+{
+  "id": "s26c2-bronze-1",
+  "order": 46,
+  "cpid": 1563,
+  "track": "modern-bronze",
+  "contest": "USACO 2025-2026 Second Contest",
+  "division": "Bronze",
+  "number": 1,
+  "title": "It's Mooin' Time IV",
+  "difficulty": "Easy",
+  "recommendedTag": "2026–27 Bronze Prep — Working Backwards & Parity",
+  "sourceUrl": "https://usaco.org/index.php?page=viewproblem2&cpid=1563",
+  "resultsUrl": "https://usaco.org/index.php?page=season26contest2results",
+  "editorialUrl": "https://usaco.org/current/data/sol_prob1_bronze_season26contest2.html",
+  "guideModule": "Ad Hoc Problems",
+  "guideUrl": "https://usaco.guide/bronze/ad-hoc",
+  "credits": "Nick Wu",
+  "limits": {
+    "timeLimitCppMs": 2000,
+    "timeLimitPythonMs": 4000,
+    "timeLimitJavaMs": 4000,
+    "memoryLimitMb": 256
+  },
+  "tags": ["Ad Hoc", "Working Backwards", "Constructive", "Multi-Test", "2024–26 Bronze"],
+  "whyItMatters": "2026–27 Modern Bronze Readiness Pack (2025–26 Season!): A perfect lesson in working backwards from the final state! Once you look at the LAST keystroke, every single character of the typed sequence is uniquely determined in one linear pass.",
+  "statement": {
+    "paragraphs": [
+      "Bessie's keyboard has only two keys: 'M' and 'O'. Because of a prank virus, every time she presses 'O', every letter typed SO FAR flips ('M' ↔ 'O') right before the new 'O' is appended. Pressing 'M' simply appends 'M' without flipping anything.",
+      "Given T independent target strings S of length N consisting only of 'M' and 'O' (1 ≤ T ≤ 10,000, 1 ≤ N ≤ 200,000, sum of N ≤ 400,000), determine whether Bessie can produce S. A mode flag k ∈ {0, 1} is also provided: if k = 1, print the exact sequence of N keystrokes after \"YES\"."
+    ],
+    "inputFormat": [
+      "Line 1 contains two integers T and k (1 ≤ T ≤ 10,000, k ∈ {0, 1}).",
+      "For each test case: line 1 contains N (1 ≤ N ≤ 200,000), and line 2 contains the target string S of length N ('M' or 'O')."
+    ],
+    "outputFormat": [
+      "For each test case, print \"YES\" (or \"NO\" if impossible). If k = 1 and \"YES\", print the required N-character keystroke string on the next line."
+    ],
+    "sampleInput": "2 0\n3\nMOO\n5\nOOMOO",
+    "sampleOutput": "YES\nYES",
+    "sampleExplanation": [
+      {
+        "title": "Tracing Backward From the Last Key",
+        "detail": "For \"MOO\" (k=1 output: \"OMO\"): typing 'O' → \"O\", 'M' → \"OM\", 'O' → flips \"OM\" to \"MO\" then appends 'O' → \"MOO\"! For \"OOMOO\" (k=1 output: \"MOOMO\"): every target string is uniquely reachable.",
+        "steps": "t[i] = 'M' if S[i] == S[i+1] else 'O'  |  t[N−1] = S[N−1]  ⇒  \"OOMOO\" ← \"MOOMO\""
+      }
+    ]
+  },
+  "hints": [
+    {
+      "level": 1,
+      "title": "Look at the Very Last Keystroke First!",
+      "body": "When Bessie types the final letter, nothing ever flips it afterward! So her last keystroke MUST equal S[N − 1]. If S[N − 1] == 'O', she flipped the entire prefix S[0..N−2] right before appending; if S[N − 1] == 'M', she didn't flip it!"
+    },
+    {
+      "level": 2,
+      "title": "Induction Proves the Answer Is ALWAYS \"YES\"!",
+      "body": "Because you can undo the last keystroke uniquely to reduce length N to length N − 1 (and any length-1 string 'M' or 'O' is trivially typable), EVERY string S is reachable! When k == 0, simply print \"YES\" for every test case."
+    },
+    {
+      "level": 3,
+      "title": "One-Line Adjacent-Difference Formula (No Flip Tracking Needed!)",
+      "body": "Wait — track flip parity right-to-left, OR simplify it even further! Position i's flip count after typing all N keys differs from position i + 1's flip count iff key i + 1 is 'O'. So working through the parity: key[i] == 'M' iff S[i] == S[i + 1], and key[i] == 'O' iff S[i] != S[i + 1], with key[N − 1] = S[N − 1]!"
+    }
+  ],
+  "editorial": {
+    "summary": "By induction from the last character backward, every target string S is uniquely constructible, so the first line of each test case is always \"YES\". When k = 1, keystroke i (0 ≤ i < N − 1) is 'M' if S[i] == S[i + 1] and 'O' otherwise, and the final keystroke is S[N − 1].",
+    "complexity": "Time: O(ΣN)  |  Space: O(ΣN) output buffer",
+    "solutions": {
+      "python": "import sys\n\ndef solve():\n    data = sys.stdin.read().split()\n    if not data:\n        return\n    t = int(data[0])\n    k = int(data[1])\n    idx = 2\n    out = []\n    for _ in range(t):\n        n = int(data[idx])\n        s = data[idx + 1]\n        idx += 2\n        out.append(\"YES\")\n        if k == 1:\n            res = [\"M\" if s[i] == s[i + 1] else \"O\" for i in range(n - 1)]\n            res.append(s[n - 1])\n            out.append(\"\".join(res))\n    sys.stdout.write(\"\\n\".join(out) + \"\\n\")\n\nif __name__ == \"__main__\":\n    solve()\n",
+      "cpp": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int t, k;\n    if (!(cin >> t >> k)) return 0;\n    while (t--) {\n        int n;\n        string s;\n        cin >> n >> s;\n        cout << \"YES\\n\";\n        if (k == 1) {\n            string res(n, 'M');\n            for (int i = 0; i + 1 < n; i++) {\n                res[i] = (s[i] == s[i + 1]) ? 'M' : 'O';\n            }\n            res[n - 1] = s[n - 1];\n            cout << res << '\\n';\n        }\n    }\n    return 0;\n}\n",
+      "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        StringTokenizer st = new StringTokenizer(first);\n        int t = Integer.parseInt(st.nextToken());\n        int k = Integer.parseInt(st.nextToken());\n        StringBuilder sb = new StringBuilder();\n        for (int tc = 0; tc < t; tc++) {\n            int n = Integer.parseInt(br.readLine().trim());\n            String s = br.readLine().trim();\n            sb.append(\"YES\\n\");\n            if (k == 1) {\n                char[] res = new char[n];\n                for (int i = 0; i + 1 < n; i++) {\n                    res[i] = (s.charAt(i) == s.charAt(i + 1)) ? 'M' : 'O';\n                }\n                res[n - 1] = s.charAt(n - 1);\n                sb.append(res).append('\\n');\n            }\n        }\n        System.out.print(sb);\n    }\n}\n"
+    }
+  },
+  "starterCode": {
+    "python": "import sys\n\ndef solve():\n    data = sys.stdin.read().split()\n    if not data:\n        return\n    t, k = int(data[0]), int(data[1])\n    idx = 2\n    for _ in range(t):\n        n = int(data[idx])\n        s = data[idx + 1]\n        idx += 2\n        # Work backwards from the last character s[n - 1]!\n        print(\"YES\")\n\nif __name__ == \"__main__\":\n    solve()\n",
+    "cpp": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int t, k;\n    if (!(cin >> t >> k)) return 0;\n    while (t--) {\n        int n;\n        string s;\n        cin >> n >> s;\n        // Work backwards from s[n - 1]!\n        cout << \"YES\\n\";\n    }\n    return 0;\n}\n",
+    "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        StringTokenizer st = new StringTokenizer(first);\n        int t = Integer.parseInt(st.nextToken());\n        int k = Integer.parseInt(st.nextToken());\n        StringBuilder sb = new StringBuilder();\n        for (int tc = 0; tc < t; tc++) {\n            int n = Integer.parseInt(br.readLine().trim());\n            String s = br.readLine().trim();\n            // Work backwards from s.charAt(n - 1)!\n            sb.append(\"YES\\n\");\n        }\n        System.out.print(sb);\n    }\n}\n"
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "id": "feb25-bronze-3",
+  "order": 43,
+  "cpid": 1493,
+  "track": "modern-bronze",
+  "contest": "USACO 2025 February Contest",
+  "division": "Bronze",
+  "number": 3,
+  "title": "Printing Sequences",
+  "difficulty": "Hard",
+  "recommendedTag": "2026–27 Bronze Prep — Multi-Test Casework & Periodicity",
+  "sourceUrl": "https://usaco.org/index.php?page=viewproblem2&cpid=1493",
+  "resultsUrl": "https://usaco.org/index.php?page=feb25results",
+  "editorialUrl": "https://usaco.org/current/data/sol_prob3_bronze_feb25.html",
+  "guideModule": "Ad Hoc Problems",
+  "guideUrl": "https://usaco.guide/bronze/ad-hoc",
+  "credits": "Alex Liang",
+  "limits": {
+    "timeLimitCppMs": 2000,
+    "timeLimitPythonMs": 4000,
+    "timeLimitJavaMs": 4000,
+    "memoryLimitMb": 256
+  },
+  "tags": ["Ad Hoc", "Casework", "Periodicity", "Multi-Test", "2024–26 Bronze"],
+  "whyItMatters": "2026–27 Modern Bronze Readiness Pack: Classic Bronze Problem 3 decomposition! Instead of trying arbitrary nested grammar rules, breaking the tiny constraint K ≤ 3 into clean helper predicates check1 (constant), check2 (alternating equal run-blocks), and check3 (periodic split into check1 + check2) makes a tricky problem rock-solid.",
+  "statement": {
+    "paragraphs": [
+      "Bessie writes programs in a minimal language made of two statement types: \"PRINT c\" (which appends integer c to the output sequence) and \"REP o ... END\" (which executes the non-empty block inside it exactly o ≥ 1 times). You may nest arbitrarily many REP loops.",
+      "For each of T independent test cases (1 ≤ T ≤ 100), you are given a sequence of N positive integers (1 ≤ N ≤ 100, each at most K) and a budget K (1 ≤ K ≤ 3). Determine whether a valid program exists that outputs the exact sequence using at most K \"PRINT\" statements in total."
+    ],
+    "inputFormat": [
+      "Line 1 contains T, the number of test cases (1 ≤ T ≤ 100).",
+      "For each test case: line 1 contains N and K (1 ≤ N ≤ 100, 1 ≤ K ≤ 3), and line 2 contains N space-separated integers in [1, K]."
+    ],
+    "outputFormat": [
+      "For each test case, output \"YES\" or \"NO\" on its own line."
+    ],
+    "sampleInput": "2\n1 1\n1\n4 1\n1 1 1 1",
+    "sampleOutput": "YES\nYES",
+    "sampleExplanation": [
+      {
+        "title": "Generating Repeated Elements With 1 PRINT",
+        "detail": "Case 1 is produced by PRINT 1. Case 2 is produced by REP 4; PRINT 1; END — both use just 1 PRINT statement.",
+        "steps": "Case 1: PRINT 1 → [1] (YES)  |  Case 2: REP 4 { PRINT 1 } → [1,1,1,1] (YES)"
+      }
+    ]
+  },
+  "hints": [
+    {
+      "level": 1,
+      "title": "K = 1: Constant Subarray (check1)",
+      "body": "With at most 1 PRINT statement, every element in subarray A[l..r] must be identical (e.g., wrapped in REP len { PRINT x }). Treat an empty range (l > r) as trivially true."
+    },
+    {
+      "level": 2,
+      "title": "K = 2: Run-Length Blocks Must Alternate Identically (check2)",
+      "body": "With at most 2 PRINT statements, compress A[l..r] into consecutive run-length blocks (value, length). Notice that any valid 2-PRINT program is either one repeated pattern [B0, B1, B0, B1, ...] (even number of blocks with blocks[i] == blocks[i+2]) or at most 2 blocks total (B0 or B0, B1)!"
+    },
+    {
+      "level": 3,
+      "title": "K = 3: Periodic Repeats of (check1 + check2) or (check2 + check1)",
+      "body": "A 3-PRINT program wraps a single block of length blkLen (where blkLen divides len = r − l + 1) inside an outer REP loop! For each divisor blkLen such that A[l..r] repeats every blkLen elements, try every split point i inside that period: if one side passes check1 and the other passes check2 (remember empty ranges are true, handling 3 sequential single-value runs too!), return YES."
+    }
+  ],
+  "editorial": {
+    "summary": "Decompose the problem into three exact subarray predicates for K = 1, 2, 3. check1 holds iff all elements are equal. check2 compresses consecutive equal values into (val, len) blocks and checks that the block count is ≤ 2 or even with blocks[i] == blocks[i+2]. check3 tests every divisor period blkLen of N and splits one period into a check1 part and a check2 part in either order.",
+    "complexity": "Time: O(T · N²)  |  Space: O(N)",
+    "solutions": {
+      "python": "import sys\n\ndef solve():\n    data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    t = data[0]\n    idx = 1\n    out = []\n\n    for _ in range(t):\n        n, k = data[idx], data[idx + 1]\n        idx += 2\n        a = data[idx:idx + n]\n        idx += n\n\n        def check1(l, r):\n            if l >= r:\n                return True\n            v = a[l]\n            for i in range(l + 1, r + 1):\n                if a[i] != v:\n                    return False\n            return True\n\n        def check2(l, r):\n            if l >= r:\n                return True\n            blk = []\n            for i in range(l, r + 1):\n                if blk and a[i] == a[i - 1]:\n                    blk[-1][1] += 1\n                else:\n                    blk.append([a[i], 1])\n            m = len(blk)\n            if m <= 2 or m % 2 == 0:\n                for i in range(m - 2):\n                    if blk[i] != blk[i + 2]:\n                        return False\n                return True\n            return False\n\n        def check3():\n            for blk_len in range(1, n + 1):\n                if n % blk_len != 0:\n                    continue\n                ok = True\n                for i in range(n - blk_len):\n                    if a[i] != a[i + blk_len]:\n                        ok = False\n                        break\n                if not ok:\n                    continue\n                for split in range(-1, blk_len):\n                    if (check1(0, split) and check2(split + 1, blk_len - 1)) or (\n                        check2(0, split) and check1(split + 1, blk_len - 1)\n                    ):\n                        return True\n            return False\n\n        if k == 1:\n            res = check1(0, n - 1)\n        elif k == 2:\n            res = check2(0, n - 1)\n        else:\n            res = check3()\n        out.append(\"YES\" if res else \"NO\")\n\n    sys.stdout.write(\"\\n\".join(out) + \"\\n\")\n\nif __name__ == \"__main__\":\n    solve()\n",
+      "cpp": "#include <iostream>\n#include <utility>\n#include <vector>\nusing namespace std;\n\nvoid solveCase() {\n    int n, k;\n    cin >> n >> k;\n    vector<int> a(n);\n    for (int i = 0; i < n; i++) cin >> a[i];\n\n    auto check1 = [&](int l, int r) {\n        for (int i = l + 1; i <= r; i++) {\n            if (a[i] != a[i - 1]) return false;\n        }\n        return true;\n    };\n\n    auto check2 = [&](int l, int r) {\n        if (l > r) return true;\n        vector<pair<int, int>> blk;\n        for (int i = l; i <= r; i++) {\n            if (!blk.empty() && a[i] == a[i - 1]) {\n                blk.back().second++;\n            } else {\n                blk.push_back({a[i], 1});\n            }\n        }\n        if (blk.size() <= 2 || blk.size() % 2 == 0) {\n            for (size_t i = 0; i + 2 < blk.size(); i++) {\n                if (blk[i] != blk[i + 2]) return false;\n            }\n            return true;\n        }\n        return false;\n    };\n\n    auto check3 = [&]() {\n        for (int blkLen = 1; blkLen <= n; blkLen++) {\n            if (n % blkLen != 0) continue;\n            bool ok = true;\n            for (int i = 0; i + blkLen < n; i++) {\n                if (a[i] != a[i + blkLen]) {\n                    ok = false;\n                    break;\n                }\n            }\n            if (!ok) continue;\n            for (int split = -1; split < blkLen; split++) {\n                if ((check1(0, split) && check2(split + 1, blkLen - 1)) ||\n                    (check2(0, split) && check1(split + 1, blkLen - 1))) {\n                    return true;\n                }\n            }\n        }\n        return false;\n    };\n\n    bool res = (k == 1) ? check1(0, n - 1) : (k == 2) ? check2(0, n - 1) : check3();\n    cout << (res ? \"YES\" : \"NO\") << '\\n';\n}\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int t;\n    if (!(cin >> t)) return 0;\n    while (t--) solveCase();\n    return 0;\n}\n",
+      "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    static boolean check1(int[] a, int l, int r) {\n        for (int i = l + 1; i <= r; i++) {\n            if (a[i] != a[i - 1]) return false;\n        }\n        return true;\n    }\n\n    static boolean check2(int[] a, int l, int r) {\n        if (l > r) return true;\n        List<int[]> blk = new ArrayList<>();\n        for (int i = l; i <= r; i++) {\n            if (!blk.isEmpty() && a[i] == a[i - 1]) {\n                blk.get(blk.size() - 1)[1]++;\n            } else {\n                blk.add(new int[]{a[i], 1});\n            }\n        }\n        int m = blk.size();\n        if (m <= 2 || m % 2 == 0) {\n            for (int i = 0; i + 2 < m; i++) {\n                if (blk.get(i)[0] != blk.get(i + 2)[0] || blk.get(i)[1] != blk.get(i + 2)[1]) {\n                    return false;\n                }\n            }\n            return true;\n        }\n        return false;\n    }\n\n    static boolean check3(int[] a, int n) {\n        for (int blkLen = 1; blkLen <= n; blkLen++) {\n            if (n % blkLen != 0) continue;\n            boolean ok = true;\n            for (int i = 0; i + blkLen < n; i++) {\n                if (a[i] != a[i + blkLen]) {\n                    ok = false;\n                    break;\n                }\n            }\n            if (!ok) continue;\n            for (int split = -1; split < blkLen; split++) {\n                if ((check1(a, 0, split) && check2(a, split + 1, blkLen - 1)) ||\n                    (check2(a, 0, split) && check1(a, split + 1, blkLen - 1))) {\n                    return true;\n                }\n            }\n        }\n        return false;\n    }\n\n    public static void main(String[] args) throws Exception {\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        StringTokenizer st = new StringTokenizer(first);\n        int t = Integer.parseInt(st.nextToken());\n        StringBuilder sb = new StringBuilder();\n        for (int tc = 0; tc < t; tc++) {\n            while (!st.hasMoreTokens()) st = new StringTokenizer(br.readLine());\n            int n = Integer.parseInt(st.nextToken());\n            int k = Integer.parseInt(st.nextToken());\n            int[] a = new int[n];\n            for (int i = 0; i < n; i++) {\n                while (!st.hasMoreTokens()) st = new StringTokenizer(br.readLine());\n                a[i] = Integer.parseInt(st.nextToken());\n            }\n            boolean res = (k == 1) ? check1(a, 0, n - 1)\n                : (k == 2) ? check2(a, 0, n - 1)\n                : check3(a, n);\n            sb.append(res ? \"YES\" : \"NO\").append('\\n');\n        }\n        System.out.print(sb);\n    }\n}\n"
+    }
+  },
+  "starterCode": {
+    "python": "import sys\n\ndef solve():\n    data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    t = data[0]\n    idx = 1\n    for _ in range(t):\n        n, k = data[idx], data[idx + 1]\n        idx += 2\n        a = data[idx:idx + n]\n        idx += n\n        # Write check1, check2, and periodic-split check3\n        print(\"YES\")\n\nif __name__ == \"__main__\":\n    solve()\n",
+    "cpp": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int t;\n    if (!(cin >> t)) return 0;\n    while (t--) {\n        int n, k;\n        cin >> n >> k;\n        vector<int> a(n);\n        for (int i = 0; i < n; i++) cin >> a[i];\n        // Write check1, check2, and periodic-split check3\n        cout << \"YES\\n\";\n    }\n    return 0;\n}\n",
+    "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        StringTokenizer st = new StringTokenizer(first);\n        int t = Integer.parseInt(st.nextToken());\n        StringBuilder sb = new StringBuilder();\n        for (int tc = 0; tc < t; tc++) {\n            while (!st.hasMoreTokens()) st = new StringTokenizer(br.readLine());\n            int n = Integer.parseInt(st.nextToken());\n            int k = Integer.parseInt(st.nextToken());\n            int[] a = new int[n];\n            for (int i = 0; i < n; i++) {\n                while (!st.hasMoreTokens()) st = new StringTokenizer(br.readLine());\n                a[i] = Integer.parseInt(st.nextToken());\n            }\n            // Write check1, check2, and periodic-split check3\n            sb.append(\"YES\\n\");\n        }\n        System.out.print(sb);\n    }\n}\n"
+  }
+}

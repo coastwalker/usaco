@@ -1,0 +1,85 @@
+{
+  "id": "open16-bronze-2",
+  "order": 40,
+  "cpid": 640,
+  "contest": "USACO 2016 US Open Contest",
+  "division": "Bronze",
+  "number": 2,
+  "title": "Bull in a China Shop",
+  "difficulty": "Normal",
+  "recommendedTag": "Cycle 6 Bonus — 2D Grid Shift Complete Search",
+  "fileIo": {
+    "in": "bcs.in",
+    "out": "bcs.out"
+  },
+  "sourceUrl": "https://usaco.org/index.php?page=viewproblem2&cpid=640",
+  "resultsUrl": "https://usaco.org/index.php?page=open16results",
+  "editorialUrl": "https://usaco.org/current/data/sol_bcs_bronze_open16.html",
+  "guideModule": "Basic Complete Search",
+  "guideUrl": "https://usaco.guide/bronze/complete-search",
+  "credits": "Brian Dean",
+  "limits": {
+    "timeLimitCppMs": 2000,
+    "timeLimitPythonMs": 4000,
+    "timeLimitJavaMs": 4000,
+    "memoryLimitMb": 256
+  },
+  "tags": ["Complete Search", "2D Grid", "Bitmasking", "Implementation"],
+  "whyItMatters": "Cycle 6 Optional Bronze Challenge — 2D Grid Shift Complete Search: Bull in a China Shop tests careful boundary checking when translating 2D shapes. Compressing each N × N piece (N ≤ 8) into a single 64-bit integer bitmask turns every overlap and exact-cover test into two instant bitwise operations: (m1 & m2) == 0 and (m1 | m2) == target.",
+  "statement": {
+    "paragraphs": [
+      "Farmer John spots a glass cow figurine whose silhouette is given on an N × N grid (3 ≤ N ≤ 8), where '#' marks glass cells and '.' marks empty space. Before he can buy it, a bull charges through the shop and shatters the figurine into 2 pieces, which mix into a pile of K total pieces on the floor (3 ≤ K ≤ 10), each also drawn on an N × N grid.",
+      "The pieces cannot be rotated or flipped, only shifted horizontally and/or vertically by integer offsets so that none of a piece's '#' cells move outside the N × N grid. Note that a single piece may contain multiple disconnected clumps of '#' cells, which all shift together as one rigid piece.",
+      "Identify the unique pair of distinct piece indices (1-based, smaller index first) that can be shifted and overlaid with zero overlapping '#' cells so their union matches the original figurine exactly."
+    ],
+    "inputFormat": [
+      "Line 1 contains two integers N and K (3 ≤ N ≤ 8, 3 ≤ K ≤ 10).",
+      "The next N lines contain the N × N grid of the original figurine ('#' or '.').",
+      "The following K · N lines describe the K candidate pieces, each as an N × N grid.",
+      "Note: Both legacy USACO file I/O (bcs.in / bcs.out) and standard I/O (stdin / stdout) are supported in this arena."
+    ],
+    "outputFormat": [
+      "Output a single line with two space-separated integers i and j (1 ≤ i < j ≤ K), the indices of the two pieces that reconstruct the original figurine."
+    ],
+    "sampleInput": "4 3\n####\n#..#\n#.##\n....\n.#..\n.#..\n##..\n....\n####\n##..\n#..#\n####\n....\n.###\n.#..\n.#..",
+    "sampleOutput": "1 3",
+    "sampleExplanation": [
+      {
+        "title": "Translating Pieces 1 and 3",
+        "detail": "Piece 1 can stay unshifted (or shift right/down), and shifting piece 3 so its top-right '#' arm completes the top row and right side covers every target '#' cell with zero overlap. Piece 2 contains too many '#' cells to fit inside the original figurine.",
+        "steps": "piece 1 (shifted) | piece 3 (shifted) == target  and  (m1 & m2) == 0  ⇒  1 3"
+      }
+    ]
+  },
+  "hints": [
+    {
+      "level": 1,
+      "title": "Bounding Box Defines Every Valid Shift",
+      "body": "For each piece p, scan all '#' cells to find minR, maxR, minC, and maxC. A vertical shift dr keeps all '#' cells inside [0, N−1] iff -minR ≤ dr ≤ (N − 1) − maxR, and similarly -minC ≤ dc ≤ (N − 1) − maxC! You never need to guess shift limits."
+    },
+    {
+      "level": 2,
+      "title": "Bitmask Trick for N ≤ 8 (64 Cells!)",
+      "body": "Because N ≤ 8, an N × N grid has at most 64 cells — fitting in one 64-bit integer (unsigned long long in C++, long in Java, arbitrary-precision int in Python)! Precompute all valid shifted bitmasks for each of the K pieces."
+    },
+    {
+      "level": 3,
+      "title": "Check Every Pair (i, j) With Two Bitwise Ops",
+      "body": "For every pair 0 ≤ i < j < K, iterate over precomputed masks m1 of piece i and m2 of piece j. They reassemble the original figurine iff (m1 & m2) == 0 (no overlap) AND (m1 | m2) == targetMask (exact match). Output (i + 1) (j + 1)! Remember bcs.in / bcs.out on usaco.org."
+    }
+  ],
+  "editorial": {
+    "summary": "Because N ≤ 8, represent every N × N grid as a 64-bit bitmask. For each candidate piece, compute its '#' bounding box to enumerate every legal shift (dr, dc) that keeps all '#' cells inside the grid, storing the resulting shifted masks. Check all pairs (i, j) with i < j and all mask pairs (m1, m2) for (m1 & m2) == 0 and (m1 | m2) == targetMask.",
+    "complexity": "Time: O(K² · N⁴)  |  Space: O(K · N²)",
+    "solutions": {
+      "python": "import os\nimport sys\n\ndef solve():\n    if os.path.exists(\"bcs.in\"):\n        data = open(\"bcs.in\").read().split()\n    else:\n        data = sys.stdin.read().split()\n    if not data:\n        return\n    n, k = int(data[0]), int(data[1])\n    idx = 2\n\n    def read_grid():\n        nonlocal idx\n        g = data[idx:idx + n]\n        idx += n\n        return g\n\n    target_grid = read_grid()\n    target = 0\n    for r in range(n):\n        for c in range(n):\n            if target_grid[r][c] == '#':\n                target |= 1 << (r * n + c)\n\n    piece_masks = []\n    for _ in range(k):\n        g = read_grid()\n        cells = [(r, c) for r in range(n) for c in range(n) if g[r][c] == '#']\n        if not cells:\n            piece_masks.append([0])\n            continue\n        min_r = min(r for r, _ in cells)\n        max_r = max(r for r, _ in cells)\n        min_c = min(c for _, c in cells)\n        max_c = max(c for _, c in cells)\n        masks = []\n        for dr in range(-min_r, n - max_r):\n            for dc in range(-min_c, n - max_c):\n                m = 0\n                for r, c in cells:\n                    m |= 1 << ((r + dr) * n + (c + dc))\n                if (m & target) == m:\n                    masks.append(m)\n        piece_masks.append(masks)\n\n    ans = \"\"\n    for i in range(k):\n        for j in range(i + 1, k):\n            found = False\n            for m1 in piece_masks[i]:\n                need = target ^ m1\n                for m2 in piece_masks[j]:\n                    if m2 == need:\n                        ans = f\"{i + 1} {j + 1}\\n\"\n                        found = True\n                        break\n                if found:\n                    break\n            if found:\n                break\n        if ans:\n            break\n\n    if os.path.exists(\"bcs.in\"):\n        with open(\"bcs.out\", \"w\") as f:\n            f.write(ans)\n    else:\n        sys.stdout.write(ans)\n\nif __name__ == \"__main__\":\n    solve()\n",
+      "cpp": "#include <algorithm>\n#include <cstdint>\n#include <cstdio>\n#include <iostream>\n#include <string>\n#include <vector>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    if (FILE* f = fopen(\"bcs.in\", \"r\")) {\n        fclose(f);\n        freopen(\"bcs.in\", \"r\", stdin);\n        freopen(\"bcs.out\", \"w\", stdout);\n    }\n    int n, k;\n    if (!(cin >> n >> k)) return 0;\n    uint64_t target = 0;\n    for (int r = 0; r < n; r++) {\n        string row;\n        cin >> row;\n        for (int c = 0; c < n; c++) {\n            if (row[c] == '#') target |= (1ULL << (r * n + c));\n        }\n    }\n    vector<vector<uint64_t>> pieceMasks(k);\n    for (int p = 0; p < k; p++) {\n        vector<pair<int, int>> cells;\n        int minR = n, maxR = -1, minC = n, maxC = -1;\n        for (int r = 0; r < n; r++) {\n            string row;\n            cin >> row;\n            for (int c = 0; c < n; c++) {\n                if (row[c] == '#') {\n                    cells.push_back({r, c});\n                    minR = min(minR, r);\n                    maxR = max(maxR, r);\n                    minC = min(minC, c);\n                    maxC = max(maxC, c);\n                }\n            }\n        }\n        if (cells.empty()) {\n            pieceMasks[p].push_back(0ULL);\n            continue;\n        }\n        for (int dr = -minR; dr <= n - 1 - maxR; dr++) {\n            for (int dc = -minC; dc <= n - 1 - maxC; dc++) {\n                uint64_t m = 0;\n                for (auto [r, c] : cells) {\n                    m |= (1ULL << ((r + dr) * n + (c + dc)));\n                }\n                if ((m & target) == m) pieceMasks[p].push_back(m);\n            }\n        }\n    }\n    for (int i = 0; i < k; i++) {\n        for (int j = i + 1; j < k; j++) {\n            for (uint64_t m1 : pieceMasks[i]) {\n                for (uint64_t m2 : pieceMasks[j]) {\n                    if ((m1 & m2) == 0 && (m1 | m2) == target) {\n                        cout << (i + 1) << ' ' << (j + 1) << '\\n';\n                        return 0;\n                    }\n                }\n            }\n        }\n    }\n    return 0;\n}\n",
+      "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        File inFile = new File(\"bcs.in\");\n        BufferedReader br = inFile.exists()\n            ? new BufferedReader(new FileReader(inFile))\n            : new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        StringTokenizer st = new StringTokenizer(first);\n        int n = Integer.parseInt(st.nextToken());\n        int k = Integer.parseInt(st.nextToken());\n\n        long target = 0L;\n        for (int r = 0; r < n; r++) {\n            String row = br.readLine().trim();\n            for (int c = 0; c < n; c++) {\n                if (row.charAt(c) == '#') target |= (1L << (r * n + c));\n            }\n        }\n\n        List<List<Long>> pieceMasks = new ArrayList<>(k);\n        for (int p = 0; p < k; p++) {\n            List<int[]> cells = new ArrayList<>();\n            int minR = n, maxR = -1, minC = n, maxC = -1;\n            for (int r = 0; r < n; r++) {\n                String row = br.readLine().trim();\n                for (int c = 0; c < n; c++) {\n                    if (row.charAt(c) == '#') {\n                        cells.add(new int[]{r, c});\n                        minR = Math.min(minR, r);\n                        maxR = Math.max(maxR, r);\n                        minC = Math.min(minC, c);\n                        maxC = Math.max(maxC, c);\n                    }\n                }\n            }\n            List<Long> masks = new ArrayList<>();\n            if (cells.isEmpty()) {\n                masks.add(0L);\n            } else {\n                for (int dr = -minR; dr <= n - 1 - maxR; dr++) {\n                    for (int dc = -minC; dc <= n - 1 - maxC; dc++) {\n                        long m = 0L;\n                        for (int[] cell : cells) {\n                            m |= (1L << ((cell[0] + dr) * n + (cell[1] + dc)));\n                        }\n                        if ((m & target) == m) masks.add(m);\n                    }\n                }\n            }\n            pieceMasks.add(masks);\n        }\n\n        String ans = \"\";\n        outer:\n        for (int i = 0; i < k; i++) {\n            for (int j = i + 1; j < k; j++) {\n                for (long m1 : pieceMasks.get(i)) {\n                    for (long m2 : pieceMasks.get(j)) {\n                        if ((m1 & m2) == 0L && (m1 | m2) == target) {\n                            ans = (i + 1) + \" \" + (j + 1) + \"\\n\";\n                            break outer;\n                        }\n                    }\n                }\n            }\n        }\n\n        if (inFile.exists()) {\n            try (PrintWriter pw = new PrintWriter(new FileWriter(\"bcs.out\"))) {\n                pw.print(ans);\n            }\n        } else {\n            System.out.print(ans);\n        }\n    }\n}\n"
+    }
+  },
+  "starterCode": {
+    "python": "import sys\n\ndef solve():\n    # Tip: Both stdin/stdout and bcs.in / bcs.out are supported!\n    data = sys.stdin.read().split()\n    if not data:\n        return\n    n, k = int(data[0]), int(data[1])\n    target = data[2:2 + n]\n    pieces = [data[2 + (i + 1) * n:2 + (i + 2) * n] for i in range(k)]\n    \n    # Precompute valid shifted bitmasks per piece and test all pairs (i < j)\n    print(\"1 2\")\n\nif __name__ == \"__main__\":\n    solve()\n",
+    "cpp": "#include <iostream>\n#include <string>\n#include <vector>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // Tip: Both cin/cout and bcs.in / bcs.out are supported!\n    int n, k;\n    if (!(cin >> n >> k)) return 0;\n    vector<string> target(n);\n    for (int r = 0; r < n; r++) cin >> target[r];\n    vector<vector<string>> pieces(k, vector<string>(n));\n    for (int p = 0; p < k; p++)\n        for (int r = 0; r < n; r++) cin >> pieces[p][r];\n    \n    // Precompute valid shifted 64-bit masks per piece and test pairs (i < j)\n    cout << \"1 2\\n\";\n    return 0;\n}\n",
+    "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // Tip: Both System.in/out and bcs.in / bcs.out are supported!\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        StringTokenizer st = new StringTokenizer(first);\n        int n = Integer.parseInt(st.nextToken());\n        int k = Integer.parseInt(st.nextToken());\n        String[] target = new String[n];\n        for (int r = 0; r < n; r++) target[r] = br.readLine().trim();\n        String[][] pieces = new String[k][n];\n        for (int p = 0; p < k; p++)\n            for (int r = 0; r < n; r++) pieces[p][r] = br.readLine().trim();\n        \n        // Precompute valid shifted 64-bit masks per piece and test pairs (i < j)\n        System.out.println(\"1 2\");\n    }\n}\n"
+  }
+}

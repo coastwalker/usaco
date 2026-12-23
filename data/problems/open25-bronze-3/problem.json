@@ -1,0 +1,81 @@
+{
+  "id": "open25-bronze-3",
+  "order": 44,
+  "cpid": 1517,
+  "track": "modern-bronze",
+  "contest": "USACO 2025 US Open Contest",
+  "division": "Bronze",
+  "number": 3,
+  "title": "It's Mooin' Time III",
+  "difficulty": "Hard",
+  "recommendedTag": "2026–27 Bronze Prep — 26-Letter Precomputation & 64-bit Math",
+  "sourceUrl": "https://usaco.org/index.php?page=viewproblem2&cpid=1517",
+  "resultsUrl": "https://usaco.org/index.php?page=open25results",
+  "editorialUrl": "https://usaco.org/current/data/sol_prob3_bronze_open25.html",
+  "guideModule": "Basic Complete Search",
+  "guideUrl": "https://usaco.guide/bronze/complete-search",
+  "credits": "Alex Liang",
+  "limits": {
+    "timeLimitCppMs": 2000,
+    "timeLimitPythonMs": 4000,
+    "timeLimitJavaMs": 4000,
+    "memoryLimitMb": 256
+  },
+  "tags": ["Strings", "Binary Search", "Math", "64-bit Integers", "2024–26 Bronze"],
+  "whyItMatters": "2026–27 Modern Bronze Readiness Pack: Teaches fixing the alphabet character ('a'..'z') and exploiting quadratic symmetry! For fixed (i, k), the product (j − i)(k − j) peaks as close as possible to the midpoint j ≈ (i + k) / 2 — shrinking a cubic query search into O(26 · log N) using O(N) memory.",
+  "statement": {
+    "paragraphs": [
+      "You are given a lowercase string s of length N (3 ≤ N ≤ 100,000). A triplet of indices (i, j, k) with 1 ≤ i < j < k ≤ N forms a valid \"moo\" if sᵢ ≠ sⱼ and sⱼ = sₖ.",
+      "The score of a valid triplet (i, j, k) is (j − i) · (k − j) (twice the area of the right triangle formed when bending the string 90 degrees at index j).",
+      "Answer Q independent queries (1 ≤ Q ≤ 30,000): given [l, r] (1 ≤ l ≤ r ≤ N, r − l + 1 ≥ 3), output the maximum score of any valid moo triplet with l ≤ i < j < k ≤ r, or -1 if none exists. Note that answers can exceed 32-bit signed integers (use 64-bit integers in C++/Java)."
+    ],
+    "inputFormat": [
+      "Line 1 contains two integers N and Q (3 ≤ N ≤ 100,000, 1 ≤ Q ≤ 30,000).",
+      "Line 2 contains the lowercase string s of length N.",
+      "Each of the next Q lines contains two integers l and r (1 ≤ l ≤ r ≤ N, r − l + 1 ≥ 3)."
+    ],
+    "outputFormat": [
+      "Output Q lines: for each query, the maximum value of (j − i)(k − j), or -1 if no valid triplet lies in [l, r]."
+    ],
+    "sampleInput": "12 5\nabcabbacabac\n1 12\n2 7\n4 8\n2 5\n3 10",
+    "sampleOutput": "28\n6\n1\n-1\n12",
+    "sampleExplanation": [
+      {
+        "title": "Query [1, 12] on \"abcabbacabac\"",
+        "detail": "In \"abcabbacabac\", picking i = 1 ('a'), j = 8 ('c'), and k = 12 ('c') satisfies s₁ ≠ s₈ and s₈ = s₁₂, giving (8 − 1) · (12 − 8) = 7 · 4 = 28 — the largest score across all valid moo triplets in [1, 12].",
+        "steps": "s[1]='a', s[8]='c', s[12]='c'  ⇒  (8 − 1) · (12 − 8) = 7 · 4 = 28"
+      }
+    ]
+  },
+  "hints": [
+    {
+      "level": 1,
+      "title": "Fix the Repeated Letter c = sⱼ = sₖ (Only 26 Choices!)",
+      "body": "For a fixed query [l, r] and fixed repeated character c in 'a'..'z', we want to maximize (j − i)(k − j) where sᵢ ≠ c and sⱼ = sₖ = c. To make the interval as wide as possible, ALWAYS pick the SMALLEST valid i ∈ [l, r] with sᵢ ≠ c and the LARGEST valid k ∈ [l, r] with sₖ = c!"
+    },
+    {
+      "level": 2,
+      "title": "O(N) Precomputation Instead of 26 × N Tables",
+      "body": "How do you find i and k quickly? (1) Precompute nextDiff[p] = smallest index > p where s[idx] ≠ s[p] (one right-to-left O(N) pass!). Then i = l if s[l] ≠ c, else nextDiff[l]! (2) Precompute pos[c] = sorted list of all indices where s[idx] == c, and binary search for the largest index ≤ r to get k!"
+    },
+    {
+      "level": 3,
+      "title": "The Midpoint Rule for j (+ 64-bit Overflow!)",
+      "body": "For fixed (i, k), (j − i)(k − j) is a downward parabola maximized at mid = (i + k) / 2! Binary search inside pos[c] for the two indices closest to mid (lower_bound and lower_bound − 1), test any satisfying i < j < k, and store (j − i) * (k − j) in a 64-bit integer (long long / long) — it can reach 2.5 × 10⁹!"
+    }
+  ],
+  "editorial": {
+    "summary": "Precompute nextDiff[p] (the earliest index > p with a different character) in O(N) and sorted occurrence lists pos[0..25] using O(N) total memory. For each query [l, r] and each candidate repeated letter c, greedily take the earliest valid i (l if s[l] ≠ c, else nextDiff[l]) and latest k ≤ r in pos[c], then binary search pos[c] for the positions closest to midpoint (i + k) / 2 to maximize 64-bit (j − i)(k − j).",
+    "complexity": "Time: O(N + 26 · Q log N)  |  Space: O(N)",
+    "solutions": {
+      "python": "import bisect\nimport sys\n\ndef solve():\n    data = sys.stdin.read().split()\n    if not data:\n        return\n    n = int(data[0])\n    q = int(data[1])\n    s = data[2]\n\n    pos = [[] for _ in range(26)]\n    codes = [ord(ch) - 97 for ch in s]\n    for i, c in enumerate(codes):\n        pos[c].append(i)\n\n    next_diff = [n] * n\n    for i in range(n - 2, -1, -1):\n        if codes[i] != codes[i + 1]:\n            next_diff[i] = i + 1\n        else:\n            next_diff[i] = next_diff[i + 1]\n\n    active = [c for c in range(26) if len(pos[c]) >= 2]\n    br = bisect.bisect_right\n    bl = bisect.bisect_left\n    out = [\"\"] * q\n    idx = 3\n\n    for qi in range(q):\n        ql = int(data[idx]) - 1\n        qr = int(data[idx + 1]) - 1\n        idx += 2\n        sl = codes[ql]\n        nd = next_diff[ql]\n        best = -1\n        for c in active:\n            i = ql if sl != c else nd\n            if i + 1 >= qr:\n                continue\n            plist = pos[c]\n            ki = br(plist, qr) - 1\n            if ki < 1:\n                continue\n            k = plist[ki]\n            if k <= i + 1:\n                continue\n            mid = (i + k) >> 1\n            ji = bl(plist, mid)\n            if ji < ki:\n                j = plist[ji]\n                if j > i:\n                    val = (j - i) * (k - j)\n                    if val > best:\n                        best = val\n            if ji > 0:\n                j = plist[ji - 1]\n                if j > i:\n                    val = (j - i) * (k - j)\n                    if val > best:\n                        best = val\n        out[qi] = str(best)\n\n    sys.stdout.write(\"\\n\".join(out) + \"\\n\")\n\nif __name__ == \"__main__\":\n    solve()\n",
+      "cpp": "#include <algorithm>\n#include <iostream>\n#include <string>\n#include <vector>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int n, q;\n    string s;\n    if (!(cin >> n >> q >> s)) return 0;\n\n    vector<int> pos[26];\n    for (int i = 0; i < n; i++) pos[s[i] - 'a'].push_back(i);\n\n    vector<int> nextDiff(n, n);\n    for (int i = n - 2; i >= 0; i--) {\n        nextDiff[i] = (s[i] != s[i + 1]) ? i + 1 : nextDiff[i + 1];\n    }\n\n    vector<int> active;\n    for (int c = 0; c < 26; c++) {\n        if (pos[c].size() >= 2) active.push_back(c);\n    }\n\n    while (q--) {\n        int ql, qr;\n        cin >> ql >> qr;\n        ql--;\n        qr--;\n        int sl = s[ql] - 'a';\n        long long best = -1;\n        for (int c : active) {\n            int i = (sl != c) ? ql : nextDiff[ql];\n            if (i + 1 >= qr) continue;\n            const auto& pl = pos[c];\n            int ki = (int)(upper_bound(pl.begin(), pl.end(), qr) - pl.begin()) - 1;\n            if (ki < 1) continue;\n            int k = pl[ki];\n            if (k <= i + 1) continue;\n            int mid = (i + k) / 2;\n            int ji = (int)(lower_bound(pl.begin(), pl.begin() + ki, mid) - pl.begin());\n            if (ji < ki && pl[ji] > i) {\n                long long j = pl[ji];\n                best = max(best, (j - i) * (k - j));\n            }\n            if (ji > 0 && pl[ji - 1] > i) {\n                long long j = pl[ji - 1];\n                best = max(best, (j - i) * (k - j));\n            }\n        }\n        cout << best << '\\n';\n    }\n    return 0;\n}\n",
+      "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    static int lowerBound(int[] arr, int hi, int target) {\n        int lo = 0;\n        while (lo < hi) {\n            int mid = (lo + hi) >>> 1;\n            if (arr[mid] < target) lo = mid + 1;\n            else hi = mid;\n        }\n        return lo;\n    }\n\n    static int upperBound(int[] arr, int target) {\n        int lo = 0, hi = arr.length;\n        while (lo < hi) {\n            int mid = (lo + hi) >>> 1;\n            if (arr[mid] <= target) lo = mid + 1;\n            else hi = mid;\n        }\n        return lo;\n    }\n\n    public static void main(String[] args) throws Exception {\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        StringTokenizer st = new StringTokenizer(first);\n        int n = Integer.parseInt(st.nextToken());\n        int q = Integer.parseInt(st.nextToken());\n        String s = br.readLine().trim();\n\n        int[] counts = new int[26];\n        for (int i = 0; i < n; i++) counts[s.charAt(i) - 'a']++;\n        int[][] pos = new int[26][];\n        int[] fill = new int[26];\n        for (int c = 0; c < 26; c++) pos[c] = new int[counts[c]];\n        for (int i = 0; i < n; i++) {\n            int c = s.charAt(i) - 'a';\n            pos[c][fill[c]++] = i;\n        }\n\n        int[] nextDiff = new int[n];\n        nextDiff[n - 1] = n;\n        for (int i = n - 2; i >= 0; i--) {\n            nextDiff[i] = (s.charAt(i) != s.charAt(i + 1)) ? i + 1 : nextDiff[i + 1];\n        }\n\n        int activeCount = 0;\n        for (int c = 0; c < 26; c++) if (counts[c] >= 2) activeCount++;\n        int[] active = new int[activeCount];\n        int ap = 0;\n        for (int c = 0; c < 26; c++) if (counts[c] >= 2) active[ap++] = c;\n\n        StringBuilder sb = new StringBuilder();\n        for (int qi = 0; qi < q; qi++) {\n            st = new StringTokenizer(br.readLine());\n            int ql = Integer.parseInt(st.nextToken()) - 1;\n            int qr = Integer.parseInt(st.nextToken()) - 1;\n            int sl = s.charAt(ql) - 'a';\n            int nd = nextDiff[ql];\n            long best = -1;\n            for (int c : active) {\n                int i = (sl != c) ? ql : nd;\n                if (i + 1 >= qr) continue;\n                int[] pl = pos[c];\n                int ki = upperBound(pl, qr) - 1;\n                if (ki < 1) continue;\n                int k = pl[ki];\n                if (k <= i + 1) continue;\n                int mid = (i + k) >>> 1;\n                int ji = lowerBound(pl, ki, mid);\n                if (ji < ki && pl[ji] > i) {\n                    long j = pl[ji];\n                    long val = (j - i) * (k - j);\n                    if (val > best) best = val;\n                }\n                if (ji > 0 && pl[ji - 1] > i) {\n                    long j = pl[ji - 1];\n                    long val = (j - i) * (k - j);\n                    if (val > best) best = val;\n                }\n            }\n            sb.append(best).append('\\n');\n        }\n        System.out.print(sb);\n    }\n}\n"
+    }
+  },
+  "starterCode": {
+    "python": "import sys\n\ndef solve():\n    data = sys.stdin.read().split()\n    if not data:\n        return\n    n, q = int(data[0]), int(data[1])\n    s = data[2]\n    # Precompute next_diff and pos[0..25], then binary search j near (i+k)//2\n    sys.stdout.write(\"-1\\n\" * q)\n\nif __name__ == \"__main__\":\n    solve()\n",
+    "cpp": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int n, q;\n    string s;\n    if (!(cin >> n >> q >> s)) return 0;\n    for (int i = 0; i < q; i++) {\n        int l, r;\n        cin >> l >> r;\n        // Precompute nextDiff and pos[0..25], use 64-bit long long for (j-i)*(k-j)\n        cout << -1 << '\\n';\n    }\n    return 0;\n}\n",
+    "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        StringTokenizer st = new StringTokenizer(first);\n        int n = Integer.parseInt(st.nextToken());\n        int q = Integer.parseInt(st.nextToken());\n        String s = br.readLine().trim();\n        // Precompute nextDiff and pos[0..25], use 64-bit long for (j-i)*(k-j)\n        StringBuilder sb = new StringBuilder();\n        for (int i = 0; i < q; i++) sb.append(-1).append('\\n');\n        System.out.print(sb);\n    }\n}\n"
+  }
+}

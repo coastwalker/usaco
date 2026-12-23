@@ -10,19 +10,57 @@ export default function ProblemDrawer({
   onSelectProblem,
 }) {
   const [query, setQuery] = useState('');
+  const [trackFilter, setTrackFilter] = useState('all');
   const [moduleFilter, setModuleFilter] = useState('All');
+
+  const trackCounts = useMemo(
+    () => ({
+      all: problems.length,
+      bronze: problems.filter((p) => p.division === 'Bronze').length,
+      'modern-bronze': problems.filter((p) => p.track === 'modern-bronze').length,
+      silver: problems.filter((p) => p.division === 'Silver').length,
+    }),
+    [problems]
+  );
+
+  const trackProblems = useMemo(() => {
+    if (trackFilter === 'bronze') return problems.filter((p) => p.division === 'Bronze');
+    if (trackFilter === 'modern-bronze') {
+      return problems.filter((p) => p.track === 'modern-bronze');
+    }
+    if (trackFilter === 'silver') return problems.filter((p) => p.division === 'Silver');
+    return problems;
+  }, [problems, trackFilter]);
 
   const modules = useMemo(() => {
     const set = new Set();
-    for (const p of problems) {
+    for (const p of trackProblems) {
       if (p.guideModule) set.add(p.guideModule);
     }
     return ['All', ...Array.from(set)];
-  }, [problems]);
+  }, [trackProblems]);
+
+  const handleSelectTrack = (nextTrack) => {
+    setTrackFilter(nextTrack);
+    const nextList =
+      nextTrack === 'bronze'
+        ? problems.filter((p) => p.division === 'Bronze')
+        : nextTrack === 'modern-bronze'
+          ? problems.filter((p) => p.track === 'modern-bronze')
+          : nextTrack === 'silver'
+            ? problems.filter((p) => p.division === 'Silver')
+            : problems;
+    if (
+      moduleFilter !== 'All' &&
+      !nextList.some((p) => p.guideModule === moduleFilter)
+    ) {
+      setModuleFilter('All');
+    }
+  };
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return problems.filter((p) => {
+    return trackProblems.filter((p) => {
       if (moduleFilter !== 'All' && p.guideModule !== moduleFilter) return false;
       if (!q) return true;
       return (
@@ -32,12 +70,25 @@ export default function ProblemDrawer({
         (p.tags || []).some((t) => t.toLowerCase().includes(q))
       );
     });
-  }, [problems, query, moduleFilter]);
+  }, [trackProblems, query, moduleFilter]);
 
   if (!open) return null;
 
-  const solvedCount = problems.filter((p) => solvedIds[p.id]).length;
-  const pct = problems.length > 0 ? Math.round((solvedCount / problems.length) * 100) : 0;
+  const solvedCount = trackProblems.filter((p) => solvedIds[p.id]).length;
+  const pct =
+    trackProblems.length > 0 ? Math.round((solvedCount / trackProblems.length) * 100) : 0;
+
+  const trackOptions = [
+    { key: 'all', label: 'All', count: trackCounts.all },
+    { key: 'bronze', label: 'Bronze Only', count: trackCounts.bronze },
+    {
+      key: 'modern-bronze',
+      label: '2024–26 Bronze Prep',
+      count: trackCounts['modern-bronze'],
+      highlight: true,
+    },
+    { key: 'silver', label: 'Silver Bridge', count: trackCounts.silver },
+  ];
 
   return (
     <div className="drawer-backdrop" onClick={onClose} role="presentation">
@@ -50,7 +101,7 @@ export default function ProblemDrawer({
           <div>
             <h2 className="drawer-title">USACO Practice Set</h2>
             <div className="drawer-subtitle">
-              Official USACO Bronze & Silver-Bridge Problems
+              Official USACO Bronze, 2024–26 Prep &amp; Silver-Bridge
             </div>
           </div>
           <button
@@ -65,9 +116,9 @@ export default function ProblemDrawer({
 
         <div className="drawer-progress-box">
           <div className="drawer-progress-top">
-            <span>Progress</span>
+            <span>{trackFilter === 'all' ? 'Overall Progress' : 'Track Progress'}</span>
             <strong>
-              {solvedCount} / {problems.length} Solved ({pct}%)
+              {solvedCount} / {trackProblems.length} Solved ({pct}%)
             </strong>
           </div>
           <div className="drawer-progress-track">
@@ -85,6 +136,22 @@ export default function ProblemDrawer({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
+          </div>
+
+          <div className="drawer-track-pills" role="group" aria-label="Division or track filter">
+            {trackOptions.map((opt) => (
+              <button
+                key={opt.key}
+                type="button"
+                className={`track-pill ${opt.highlight ? 'track-pill-featured' : ''} ${
+                  trackFilter === opt.key ? 'active' : ''
+                }`}
+                onClick={() => handleSelectTrack(opt.key)}
+              >
+                <span>{opt.label}</span>
+                <span className="track-pill-count">{opt.count}</span>
+              </button>
+            ))}
           </div>
 
           <div className="drawer-module-pills">

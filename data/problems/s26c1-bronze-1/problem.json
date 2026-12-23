@@ -1,0 +1,80 @@
+{
+  "id": "s26c1-bronze-1",
+  "order": 45,
+  "cpid": 1539,
+  "track": "modern-bronze",
+  "contest": "USACO 2025-2026 First Contest",
+  "division": "Bronze",
+  "number": 1,
+  "title": "Chip Exchange",
+  "difficulty": "Normal",
+  "recommendedTag": "2026–27 Bronze Prep — Adversarial 64-bit Math",
+  "sourceUrl": "https://usaco.org/index.php?page=viewproblem2&cpid=1539",
+  "resultsUrl": "https://usaco.org/index.php?page=season26contest1results",
+  "editorialUrl": "https://usaco.org/current/data/sol_prob1_bronze_season26contest1.html",
+  "guideModule": "Ad Hoc Problems",
+  "guideUrl": "https://usaco.guide/bronze/ad-hoc",
+  "credits": "Benjamin Qi",
+  "limits": {
+    "timeLimitCppMs": 2000,
+    "timeLimitPythonMs": 4000,
+    "timeLimitJavaMs": 4000,
+    "memoryLimitMb": 256
+  },
+  "tags": ["Math", "Ad Hoc", "Casework", "64-bit Integers", "Multi-Test", "2024–26 Bronze"],
+  "whyItMatters": "2026–27 Modern Bronze Readiness Pack (2025–26 Season!): Shows a hallmark modern Bronze trick — instead of asking \"minimum x to guarantee ≥ f_A\", flip the question to \"MAXIMUM x that an adversary can still keep strictly below f_A\", then add 1! Also tests 64-bit integer hygiene up to 10¹⁸.",
+  "statement": {
+    "paragraphs": [
+      "Bessie starts with A chips of type A and B chips of type B (0 ≤ A, B ≤ 10⁹). As many times as she likes, she may trade cB chips of type B for cA chips of type A (1 ≤ cA, cB ≤ 10⁹).",
+      "For each of T independent test cases (1 ≤ T ≤ 10,000), find the minimum non-negative integer x such that NO MATTER how x additional chips are split between type A and type B, Bessie can still perform exchanges to end up with at least fA chips of type A (0 ≤ fA ≤ 10⁹).",
+      "Note: Answers can reach 10¹⁸, so use 64-bit integers (long long in C++, long in Java)."
+    ],
+    "inputFormat": [
+      "Line 1 contains T (1 ≤ T ≤ 10,000).",
+      "Each of the next T lines contains five integers: A, B, cA, cB, fA (0 ≤ A, B, fA ≤ 10⁹, 1 ≤ cA, cB ≤ 10⁹)."
+    ],
+    "outputFormat": [
+      "Output T lines, each containing the minimum non-negative integer x for that test case."
+    ],
+    "sampleInput": "2\n2 3 1 1 6\n2 3 1 1 4",
+    "sampleOutput": "1\n0",
+    "sampleExplanation": [
+      {
+        "title": "Worst-Case Random Chips",
+        "detail": "In case 1, exchanging all 3 B-chips yields 2 + 3 = 5 A-chips, which is 1 short of 6; receiving 1 chip of either type guarantees 6. In case 2, Bessie can already reach 5 ≥ 4 A-chips, so x = 0.",
+        "steps": "Case 1: init = 5 < 6, need 1 more  ⇒  1  |  Case 2: init = 5 ≥ 4  ⇒  0"
+      }
+    ]
+  },
+  "hints": [
+    {
+      "level": 1,
+      "title": "Check the Zero Case First!",
+      "body": "Immediately trade all existing full bundles of B-chips: init = (B // cB) * cA + A. If init ≥ fA, Bessie already succeeds with x = 0!"
+    },
+    {
+      "level": 2,
+      "title": "Flip It! Maximize Chips While Staying ≤ fA − 1",
+      "body": "Otherwise, ask: what is the MAXIMUM number of chips y an adversary can hand Bessie so that she still finishes with AT MOST fA − 1 A-chips? Then our answer is simply y + 1! First, the adversary can safely give cB − 1 − (B % cB) extra B-chips without completing a single extra trade."
+    },
+    {
+      "level": 3,
+      "title": "Two Clean Cases: cA ≥ cB vs. cA < cB (Use 64-bit!)",
+      "body": "Let nA0 = fA − 1 − init be the remaining A-chip deficit (after filling B mod cB up to cB − 1). Which chip type gives the adversary MORE wasted chips per A-chip? If cA ≥ cB, giving 1 A-chip is at least as cheap as spending cB B-chips for cA A-chips, so give nA0 A-chips (y += nA0). If cA < cB, trade bundles of cB B-chips for cA A-chips as much as possible: give (nA0 // cA) * cB + (nA0 % cA) extra chips! Return y + 1."
+    }
+  ],
+  "editorial": {
+    "summary": "Compute init = (B // cB) * cA + A. If init ≥ fA, output 0. Otherwise find the maximum adversarial grant y leaving Bessie with at most fA − 1 A-chips: pad B up to cB − 1 mod cB (cost cB − 1 − (B % cB)), then bridge the remaining deficit nA0 = fA − 1 − init with A-chips if cA ≥ cB, or full cB-for-cA bundles plus remainder A-chips if cA < cB. Output y + 1 using 64-bit arithmetic.",
+    "complexity": "Time: O(T)  |  Space: O(1)",
+    "solutions": {
+      "python": "import sys\n\ndef solve():\n    data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    t = data[0]\n    out = [\"\"] * t\n    idx = 1\n    for qi in range(t):\n        a = data[idx]\n        b = data[idx + 1]\n        ca = data[idx + 2]\n        cb = data[idx + 3]\n        fa = data[idx + 4]\n        idx += 5\n\n        init = (b // cb) * ca + a\n        if init >= fa:\n            out[qi] = \"0\"\n        else:\n            need = fa - 1 - init\n            y = cb - 1 - (b % cb)\n            if ca >= cb:\n                y += need\n            else:\n                y += (need // ca) * cb + (need % ca)\n            out[qi] = str(y + 1)\n\n    sys.stdout.write(\"\\n\".join(out) + \"\\n\")\n\nif __name__ == \"__main__\":\n    solve()\n",
+      "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int t;\n    if (!(cin >> t)) return 0;\n    while (t--) {\n        long long a, b, ca, cb, fa;\n        cin >> a >> b >> ca >> cb >> fa;\n        long long init = (b / cb) * ca + a;\n        if (init >= fa) {\n            cout << 0 << '\\n';\n        } else {\n            long long need = fa - 1 - init;\n            long long y = cb - 1 - (b % cb);\n            if (ca >= cb) {\n                y += need;\n            } else {\n                y += (need / ca) * cb + (need % ca);\n            }\n            cout << y + 1 << '\\n';\n        }\n    }\n    return 0;\n}\n",
+      "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        int t = Integer.parseInt(first.trim());\n        StringBuilder sb = new StringBuilder();\n        for (int qi = 0; qi < t; qi++) {\n            StringTokenizer st = new StringTokenizer(br.readLine());\n            long a = Long.parseLong(st.nextToken());\n            long b = Long.parseLong(st.nextToken());\n            long ca = Long.parseLong(st.nextToken());\n            long cb = Long.parseLong(st.nextToken());\n            long fa = Long.parseLong(st.nextToken());\n            long init = (b / cb) * ca + a;\n            if (init >= fa) {\n                sb.append(0).append('\\n');\n            } else {\n                long need = fa - 1 - init;\n                long y = cb - 1 - (b % cb);\n                if (ca >= cb) {\n                    y += need;\n                } else {\n                    y += (need / ca) * cb + (need % ca);\n                }\n                sb.append(y + 1).append('\\n');\n            }\n        }\n        System.out.print(sb);\n    }\n}\n"
+    }
+  },
+  "starterCode": {
+    "python": "import sys\n\ndef solve():\n    data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    t = data[0]\n    idx = 1\n    for _ in range(t):\n        a, b, ca, cb, fa = data[idx:idx + 5]\n        idx += 5\n        # Maximize chips keeping total A-chips <= fa - 1, then add 1\n        print(0)\n\nif __name__ == \"__main__\":\n    solve()\n",
+    "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int t;\n    if (!(cin >> t)) return 0;\n    while (t--) {\n        long long a, b, ca, cb, fa;\n        cin >> a >> b >> ca >> cb >> fa;\n        // Use 64-bit long long: maximize chips keeping A <= fa - 1, then add 1\n        cout << 0 << '\\n';\n    }\n    return 0;\n}\n",
+    "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        int t = Integer.parseInt(first.trim());\n        StringBuilder sb = new StringBuilder();\n        for (int i = 0; i < t; i++) {\n            StringTokenizer st = new StringTokenizer(br.readLine());\n            long a = Long.parseLong(st.nextToken());\n            long b = Long.parseLong(st.nextToken());\n            long ca = Long.parseLong(st.nextToken());\n            long cb = Long.parseLong(st.nextToken());\n            long fa = Long.parseLong(st.nextToken());\n            // Use 64-bit long: maximize chips keeping A <= fa - 1, then add 1\n            sb.append(0).append('\\n');\n        }\n        System.out.print(sb);\n    }\n}\n"
+  }
+}

@@ -2,7 +2,7 @@
 
 A LeetCode & USACO-style online competitive programming practice web app built for USACO preparation.
 
-## Included Official USACO & USACO Guide Practice Set (38 Problems · 410 Test Cases)
+## Included Official USACO & USACO Guide Practice Set (48 Problems · 534 Test Cases)
 
 1. **Sleeping in Class** — 2022 Feb Bronze, Problem 1 ([cpid=1203](https://usaco.org/index.php?page=viewproblem2&cpid=1203)) · *Basic Complete Search* · 11 tests + interactive visualizer
 2. **Cow College** — 2022 Dec Bronze, Problem 1 ([cpid=1251](https://usaco.org/index.php?page=viewproblem2&cpid=1251)) · *Introduction to Sorting* · 12 tests
@@ -42,6 +42,16 @@ A LeetCode & USACO-style online competitive programming practice web app built f
 36. **Why Did the Cow Cross the Road** — 2017 Feb Bronze, Problem 1 ([cpid=711](https://usaco.org/index.php?page=viewproblem2&cpid=711)) · *Introduction to Sets & Maps (State Tracking)* · 10 tests
 37. **Closing the Farm** — 2016 US Open Silver, Problem 3 ([cpid=644](https://usaco.org/index.php?page=viewproblem2&cpid=644)) · *Introduction to Graphs (Connectivity & DSU)* · 10 tests
 38. **Hoofball** — 2018 Feb Bronze, Problem 2 ([cpid=808](https://usaco.org/index.php?page=viewproblem2&cpid=808)) · *Introduction to Graphs (Directed Functional Graph)* · 10 tests
+39. **Creating Strings** — CSES Problem Set, Task 1622 ([cses/1622](https://cses.fi/problemset/task/1622)) · *Complete Search with Recursion (Frequency Backtracking)* · 10 tests
+40. **Bull in a China Shop** — 2016 US Open Bronze, Problem 2 ([cpid=640](https://usaco.org/index.php?page=viewproblem2&cpid=640)) · *Basic Complete Search (2D Grid Shift)* · 10 tests
+41. **It's Mooin' Time** — 2024 Dec Bronze, Problem 3 ([cpid=1445](https://usaco.org/index.php?page=viewproblem2&cpid=1445)) · *Introduction to Sets & Maps (2024–26 Prep)* · 13 tests
+42. **Making Mexes** — 2025 Feb Bronze, Problem 2 ([cpid=1492](https://usaco.org/index.php?page=viewproblem2&cpid=1492)) · *Introduction to Greedy Algorithms (2024–26 Prep)* · 11 tests
+43. **Printing Sequences** — 2025 Feb Bronze, Problem 3 ([cpid=1493](https://usaco.org/index.php?page=viewproblem2&cpid=1493)) · *Ad Hoc Problems (2024–26 Prep)* · 13 tests
+44. **It's Mooin' Time III** — 2025 US Open Bronze, Problem 3 ([cpid=1517](https://usaco.org/index.php?page=viewproblem2&cpid=1517)) · *Basic Complete Search (2024–26 Prep)* · 11 tests
+45. **Chip Exchange** — 2025-26 First Contest Bronze, Problem 1 ([cpid=1539](https://usaco.org/index.php?page=viewproblem2&cpid=1539)) · *Ad Hoc Problems (2024–26 Prep)* · 12 tests
+46. **It's Mooin' Time IV** — 2025-26 Second Contest Bronze, Problem 1 ([cpid=1563](https://usaco.org/index.php?page=viewproblem2&cpid=1563)) · *Ad Hoc Problems (2024–26 Prep)* · 16 tests
+47. **Purchasing Milk** — 2025-26 Second Contest Bronze, Problem 3 ([cpid=1565](https://usaco.org/index.php?page=viewproblem2&cpid=1565)) · *Introduction to Greedy Algorithms (2024–26 Prep)* · 16 tests
+48. **Strange Function** — 2025-26 Third Contest Bronze, Problem 2 ([cpid=1588](https://usaco.org/index.php?page=viewproblem2&cpid=1588)) · *Ad Hoc Problems (2024–26 Prep)* · 12 tests
 
 ## Features
 
@@ -73,7 +83,7 @@ npm run dev
 
 ## Deploy to Google Cloud Run (Full Native Judge)
 
-The included [`Dockerfile`](./Dockerfile) packages the obfuscated frontend, Express API, all 38 problem test suites, and native **Python 3**, **C++17 (`g++ -O2`)**, and **Java (`javac`/`java`)** compilers into an unprivileged container (`USER node`, read-only `/app`, port `8080`). On Cloud Run, USACO Arena automatically detects `/api/health` and judges submissions natively server-side without relying on Pyodide or Wandbox.
+The included [`Dockerfile`](./Dockerfile) packages the obfuscated frontend, Express API, all 48 problem test suites, and native **Python 3**, **C++17 (`g++ -O2`)**, and **Java (`javac`/`java`)** compilers into an unprivileged container (`USER node`, read-only `/app`, port `8080`). On Cloud Run, USACO Arena automatically detects `/api/health` and judges submissions natively server-side without relying on Pyodide or Wandbox.
 
 ### Option 1 — One-Command Deploy via `gcloud` (Cloud Shell or Local Terminal)
 Cloud Run's Always Free Tier includes **2 million requests**, **180,000 vCPU-seconds**, and **360,000 GiB-seconds** per month in `us-west1`, `us-central1`, and `us-east1` when scaled to zero (`--min-instances=0`):
