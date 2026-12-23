@@ -1,0 +1,83 @@
+{
+  "id": "feb17-silver-2",
+  "order": 49,
+  "cpid": 715,
+  "contest": "USACO 2017 February Contest",
+  "division": "Silver",
+  "number": 2,
+  "title": "Why Did the Cow Cross the Road II",
+  "difficulty": "Easy",
+  "recommendedTag": "Cycle 5 — Prefix Sums (Silver Bridge)",
+  "fileIo": {
+    "in": "maxcross.in",
+    "out": "maxcross.out"
+  },
+  "sourceUrl": "https://usaco.org/index.php?page=viewproblem2&cpid=715",
+  "resultsUrl": "https://usaco.org/index.php?page=feb17results",
+  "editorialUrl": "https://usaco.org/current/data/sol_maxcross_silver_feb17.html",
+  "guideModule": "Introduction to Prefix Sums",
+  "guideUrl": "https://usaco.guide/silver/prefix-sums",
+  "credits": "Brian Dean",
+  "limits": {
+    "timeLimitCppMs": 2000,
+    "timeLimitPythonMs": 4000,
+    "timeLimitJavaMs": 4000,
+    "memoryLimitMb": 256
+  },
+  "tags": ["Prefix Sums", "Sliding Window", "1D Arrays", "Silver Bridge"],
+  "whyItMatters": "Cycle 5, Topic 7 — Rectangle Geometry & Prefix Sums (Silver Bridge): Wraps up Cycle 5 with one of the cleanest 1D prefix-sum problems in USACO Silver. Converting broken signals into a binary array turns every length-K window check from O(K) rescanning into an O(1) prefix subtraction.",
+  "statement": {
+    "paragraphs": [
+      "Farmer John's farm road has N crosswalks numbered 1 through N (1 ≤ N ≤ 100,000), each equipped with an electric crossing signal. Following a thunderstorm, B distinct signals are broken (1 ≤ B, K ≤ N).",
+      "Determine the MINIMUM number of broken signals FJ must repair so that there exists at least one contiguous stretch of K consecutive working signals somewhere along the road."
+    ],
+    "inputFormat": [
+      "Line 1 contains three integers N, K, and B (1 ≤ N ≤ 100,000, 1 ≤ B, K ≤ N).",
+      "The next B lines each contain the 1-based ID number of one broken signal.",
+      "Note: Both legacy USACO file I/O (maxcross.in / maxcross.out) and standard I/O (stdin / stdout) are supported in this arena."
+    ],
+    "outputFormat": [
+      "Print a single integer: the minimum number of signals that must be repaired to achieve a contiguous block of K working signals."
+    ],
+    "sampleInput": "10 6 5\n2\n10\n1\n5\n9",
+    "sampleOutput": "1",
+    "sampleExplanation": [
+      {
+        "title": "Best Length-6 Window",
+        "detail": "Broken signals are {1, 2, 5, 9, 10}. Looking at the contiguous block of crosswalks [3..8] (length 6), only signal 5 is broken, so repairing just 1 signal makes all 6 consecutive signals work.",
+        "steps": "window [3..8]: broken = {5}  ⇒  prefix[8] − prefix[2] = 3 − 2 = 1"
+      }
+    ]
+  },
+  "hints": [
+    {
+      "level": 1,
+      "title": "Turn the Problem Into a Binary Array",
+      "body": "Create a 1-indexed array broken[0..N] initialized to 0. For each of the B broken signal IDs id, set broken[id] = 1. Every contiguous block of K signals [i − K + 1, i] needs a number of repairs equal to the sum of broken[] inside that window."
+    },
+    {
+      "level": 2,
+      "title": "Build Prefix Sums",
+      "body": "Compute prefix[i] = prefix[i − 1] + broken[i] for i = 1..N (with prefix[0] = 0). Then the number of broken signals in the window ending at i (covering signals i − K + 1 through i inclusive) is simply: prefix[i] − prefix[i − K]!"
+    },
+    {
+      "level": 3,
+      "title": "Take the Minimum Over All Valid Windows (Watch Edge Cases!)",
+      "body": "Loop i from K (NOT K − 1!) through N inclusive and track min(ans, prefix[i] − prefix[i − K]). Edge case check: if K == N, the loop runs once at i = N, returning prefix[N] − prefix[0] = B, which is exact! Use BufferedReader in Java for N = 100,000, and remember maxcross.in / maxcross.out on usaco.org."
+    }
+  ],
+  "editorial": {
+    "summary": "Mark broken crosswalks as 1 in a 1-indexed array broken[0..N], then build prefix[i] = prefix[i − 1] + broken[i]. The repair cost for the length-K window ending at i (i = K..N) is prefix[i] − prefix[i − K] in O(1) time. Take the minimum over all N − K + 1 windows.",
+    "complexity": "Time: O(N)  |  Space: O(N)",
+    "solutions": {
+      "python": "import os\nimport sys\n\ndef solve():\n    if os.path.exists(\"maxcross.in\"):\n        data = list(map(int, open(\"maxcross.in\").read().split()))\n    else:\n        data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    n, k, b = data[0], data[1], data[2]\n    prefix = [0] * (n + 1)\n    for sig in data[3:3 + b]:\n        prefix[sig] = 1\n    for i in range(1, n + 1):\n        prefix[i] += prefix[i - 1]\n\n    ans = b\n    for i in range(k, n + 1):\n        val = prefix[i] - prefix[i - k]\n        if val < ans:\n            ans = val\n\n    if os.path.exists(\"maxcross.in\"):\n        with open(\"maxcross.out\", \"w\") as f:\n            f.write(f\"{ans}\\n\")\n    else:\n        print(ans)\n\nif __name__ == \"__main__\":\n    solve()\n",
+      "cpp": "#include <algorithm>\n#include <cstdio>\n#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    if (FILE* f = fopen(\"maxcross.in\", \"r\")) {\n        fclose(f);\n        freopen(\"maxcross.in\", \"r\", stdin);\n        freopen(\"maxcross.out\", \"w\", stdout);\n    }\n    int n, k, b;\n    if (!(cin >> n >> k >> b)) return 0;\n    vector<int> prefix(n + 1, 0);\n    for (int i = 0; i < b; i++) {\n        int id;\n        cin >> id;\n        prefix[id] = 1;\n    }\n    for (int i = 1; i <= n; i++) prefix[i] += prefix[i - 1];\n    int ans = b;\n    for (int i = k; i <= n; i++) {\n        ans = min(ans, prefix[i] - prefix[i - k]);\n    }\n    cout << ans << '\\n';\n    return 0;\n}\n",
+      "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        File inFile = new File(\"maxcross.in\");\n        BufferedReader br = inFile.exists()\n            ? new BufferedReader(new FileReader(inFile))\n            : new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        StringTokenizer st = new StringTokenizer(first);\n        int n = Integer.parseInt(st.nextToken());\n        int k = Integer.parseInt(st.nextToken());\n        int b = Integer.parseInt(st.nextToken());\n\n        int[] prefix = new int[n + 1];\n        for (int i = 0; i < b; i++) {\n            int id = Integer.parseInt(br.readLine().trim());\n            prefix[id] = 1;\n        }\n        for (int i = 1; i <= n; i++) prefix[i] += prefix[i - 1];\n\n        int ans = b;\n        for (int i = k; i <= n; i++) {\n            int val = prefix[i] - prefix[i - k];\n            if (val < ans) ans = val;\n        }\n\n        if (inFile.exists()) {\n            try (PrintWriter pw = new PrintWriter(new FileWriter(\"maxcross.out\"))) {\n                pw.println(ans);\n            }\n        } else {\n            System.out.println(ans);\n        }\n    }\n}\n"
+    }
+  },
+  "starterCode": {
+    "python": "import sys\n\ndef solve():\n    # Tip: Both stdin/stdout and maxcross.in / maxcross.out are supported!\n    data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    n, k, b = data[0], data[1], data[2]\n    broken_ids = data[3:3 + b]\n    \n    # Build 1-indexed prefix sums and minimize prefix[i] - prefix[i - k] for i = k..n\n    print(0)\n\nif __name__ == \"__main__\":\n    solve()\n",
+    "cpp": "#include <algorithm>\n#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // Tip: Both cin/cout and maxcross.in / maxcross.out are supported!\n    int n, k, b;\n    if (!(cin >> n >> k >> b)) return 0;\n    vector<int> broken(n + 1, 0);\n    for (int i = 0; i < b; i++) {\n        int id;\n        cin >> id;\n        broken[id] = 1;\n    }\n    \n    // Build 1-indexed prefix sums and minimize prefix[i] - prefix[i - k] for i = k..n\n    cout << 0 << '\\n';\n    return 0;\n}\n",
+    "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // Tip: Both System.in/out and maxcross.in / maxcross.out are supported!\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        StringTokenizer st = new StringTokenizer(first);\n        int n = Integer.parseInt(st.nextToken());\n        int k = Integer.parseInt(st.nextToken());\n        int b = Integer.parseInt(st.nextToken());\n        int[] broken = new int[n + 1];\n        for (int i = 0; i < b; i++) {\n            broken[Integer.parseInt(br.readLine().trim())] = 1;\n        }\n        \n        // Build 1-indexed prefix sums and minimize prefix[i] - prefix[i - k] for i = k..n\n        System.out.println(0);\n    }\n}\n"
+  }
+}

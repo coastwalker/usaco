@@ -1,0 +1,84 @@
+{
+  "id": "jan12-bronze-2",
+  "order": 50,
+  "cpid": 104,
+  "contest": "USACO 2012 January Contest",
+  "division": "Bronze",
+  "number": 2,
+  "title": "Haybale Stacking",
+  "difficulty": "Easy",
+  "recommendedTag": "Cycle 5 Warmup — 1D Difference Array & Prefix Sums",
+  "fileIo": {
+    "in": "stacking.in",
+    "out": "stacking.out"
+  },
+  "sourceUrl": "https://usaco.org/index.php?page=viewproblem2&cpid=104",
+  "resultsUrl": "https://usaco.org/index.php?page=jan12problems",
+  "editorialUrl": "https://usaco.org/current/data/sol_stacking.html",
+  "guideModule": "Introduction to Prefix Sums",
+  "guideUrl": "https://usaco.guide/silver/prefix-sums",
+  "credits": "Brian Dean",
+  "limits": {
+    "timeLimitCppMs": 2000,
+    "timeLimitPythonMs": 4000,
+    "timeLimitJavaMs": 4000,
+    "memoryLimitMb": 256
+  },
+  "tags": ["Difference Array", "Prefix Sums", "Counting Sort", "Median"],
+  "whyItMatters": "Optional 10-Minute Bonus Warmup (1D Difference Array & Prefix Sums): Haybale Stacking introduces the classic O(1) range-update trick! Instead of looping across every stack from A to B for K = 25,000 instructions over N = 1,000,000 stacks, you mark diff[A] += 1 and diff[B + 1] -= 1 and recover all heights in a single prefix-sum sweep.",
+  "statement": {
+    "paragraphs": [
+      "Bessie starts with N empty stacks of haybales numbered 1 through N (1 ≤ N ≤ 1,000,000, with N guaranteed odd).",
+      "Farmer John issues K range-add instructions (1 ≤ K ≤ 25,000). Each instruction gives two integers A and B (1 ≤ A ≤ B ≤ N), meaning Bessie places one new haybale on top of every stack from A through B inclusive.",
+      "After all K instructions are applied, output the MEDIAN height among the N stacks (the middle value at index (N + 1) / 2 in sorted order — unique since N is odd)."
+    ],
+    "inputFormat": [
+      "Line 1 contains two integers N and K (1 ≤ N ≤ 1,000,000, N odd, 1 ≤ K ≤ 25,000).",
+      "Each of the next K lines contains two integers A and B (1 ≤ A ≤ B ≤ N).",
+      "Note: Both legacy USACO file I/O (stacking.in / stacking.out) and standard I/O (stdin / stdout) are supported in this arena."
+    ],
+    "outputFormat": [
+      "Print a single integer: the median stack height after all K instructions."
+    ],
+    "sampleInput": "7 4\n5 5\n2 4\n4 6\n3 5",
+    "sampleOutput": "1",
+    "sampleExplanation": [
+      {
+        "title": "Difference Array → Heights → Median",
+        "detail": "Applying [5,5], [2,4], [4,6], [3,5] leaves final stack heights [0, 1, 2, 3, 3, 1, 0]. Sorting gives [0, 0, 1, 1, 2, 3, 3], whose middle element (index 3, 0-based) is 1.",
+        "steps": "heights = [0, 1, 2, 3, 3, 1, 0]  →  sorted = [0, 0, 1, (1), 2, 3, 3]  ⇒  median = 1"
+      }
+    ]
+  },
+  "hints": [
+    {
+      "level": 1,
+      "title": "Why Brute Force Times Out",
+      "body": "Looping through every index in [A..B] for each of K = 25,000 instructions over N = 1,000,000 stacks performs up to 2.5 × 10¹⁰ updates (TLE!). Notice that you only ever need the final heights at the very end, after all K instructions."
+    },
+    {
+      "level": 2,
+      "title": "Use a 1D Difference Array (O(1) Per Range Update!)",
+      "body": "Create diff[0..N + 1] initialized to 0 (size N + 2 so B + 1 never goes out of bounds!). For each instruction (A, B), simply do:\n• diff[A] += 1\n• diff[B + 1] -= 1\nThen sweep i from 1 to N maintaining running height h += diff[i] to obtain the exact final height of every stack in O(N) time!"
+    },
+    {
+      "level": 3,
+      "title": "Finding the Median in O(N + K) (Zero Sorting Needed!)",
+      "body": "Sorting N = 1,000,000 heights works in C++/Java, OR notice every stack height is between 0 and K (≤ 25,000)! Keep a frequency histogram freq[0..K] while sweeping h += diff[i], then walk h = 0..K summing freq[h] until cumulative count > N // 2 — the first such h is the exact median! Remember stacking.in / stacking.out on usaco.org."
+    }
+  ],
+  "editorial": {
+    "summary": "Apply all K range additions in O(1) each using a difference array: diff[A] += 1 and diff[B + 1] -= 1. Recover all N heights in a single prefix-sum pass h += diff[i], tallying a frequency histogram freq[0..K], then scan upward until the cumulative count exceeds N / 2 to return the exact median in O(N + K) time.",
+    "complexity": "Time: O(N + K)  |  Space: O(N)",
+    "solutions": {
+      "python": "import os\nimport sys\n\ndef solve():\n    if os.path.exists(\"stacking.in\"):\n        data = list(map(int, open(\"stacking.in\").read().split()))\n    else:\n        data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    n, k = data[0], data[1]\n    diff = [0] * (n + 2)\n    idx = 2\n    for _ in range(k):\n        a = data[idx]\n        b = data[idx + 1]\n        idx += 2\n        diff[a] += 1\n        diff[b + 1] -= 1\n\n    freq = [0] * (k + 1)\n    h = 0\n    for i in range(1, n + 1):\n        h += diff[i]\n        freq[h] += 1\n\n    target = n // 2\n    seen = 0\n    ans = 0\n    for val, c in enumerate(freq):\n        seen += c\n        if seen > target:\n            ans = val\n            break\n\n    if os.path.exists(\"stacking.in\"):\n        with open(\"stacking.out\", \"w\") as f:\n            f.write(f\"{ans}\\n\")\n    else:\n        print(ans)\n\nif __name__ == \"__main__\":\n    solve()\n",
+      "cpp": "#include <cstdio>\n#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    if (FILE* f = fopen(\"stacking.in\", \"r\")) {\n        fclose(f);\n        freopen(\"stacking.in\", \"r\", stdin);\n        freopen(\"stacking.out\", \"w\", stdout);\n    }\n    int n, k;\n    if (!(cin >> n >> k)) return 0;\n    vector<int> diff(n + 2, 0);\n    for (int i = 0; i < k; i++) {\n        int a, b;\n        cin >> a >> b;\n        diff[a]++;\n        diff[b + 1]--;\n    }\n    vector<int> freq(k + 1, 0);\n    int h = 0;\n    for (int i = 1; i <= n; i++) {\n        h += diff[i];\n        freq[h]++;\n    }\n    int target = n / 2, seen = 0, ans = 0;\n    for (int val = 0; val <= k; val++) {\n        seen += freq[val];\n        if (seen > target) {\n            ans = val;\n            break;\n        }\n    }\n    cout << ans << '\\n';\n    return 0;\n}\n",
+      "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        File inFile = new File(\"stacking.in\");\n        BufferedReader br = inFile.exists()\n            ? new BufferedReader(new FileReader(inFile))\n            : new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        StringTokenizer st = new StringTokenizer(first);\n        int n = Integer.parseInt(st.nextToken());\n        int k = Integer.parseInt(st.nextToken());\n\n        int[] diff = new int[n + 2];\n        for (int i = 0; i < k; i++) {\n            st = new StringTokenizer(br.readLine());\n            int a = Integer.parseInt(st.nextToken());\n            int b = Integer.parseInt(st.nextToken());\n            diff[a]++;\n            diff[b + 1]--;\n        }\n\n        int[] freq = new int[k + 1];\n        int h = 0;\n        for (int i = 1; i <= n; i++) {\n            h += diff[i];\n            freq[h]++;\n        }\n\n        int target = n / 2, seen = 0, ans = 0;\n        for (int val = 0; val <= k; val++) {\n            seen += freq[val];\n            if (seen > target) {\n                ans = val;\n                break;\n            }\n        }\n\n        if (inFile.exists()) {\n            try (PrintWriter pw = new PrintWriter(new FileWriter(\"stacking.out\"))) {\n                pw.println(ans);\n            }\n        } else {\n            System.out.println(ans);\n        }\n    }\n}\n"
+    }
+  },
+  "starterCode": {
+    "python": "import sys\n\ndef solve():\n    # Tip: Both stdin/stdout and stacking.in / stacking.out are supported!\n    data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    n, k = data[0], data[1]\n    # Use diff[a] += 1 and diff[b + 1] -= 1, prefix sum to get heights, find median\n    print(0)\n\nif __name__ == \"__main__\":\n    solve()\n",
+    "cpp": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // Tip: Both cin/cout and stacking.in / stacking.out are supported!\n    int n, k;\n    if (!(cin >> n >> k)) return 0;\n    // Use diff[a] += 1 and diff[b + 1] -= 1, prefix sum to get heights, find median\n    cout << 0 << '\\n';\n    return 0;\n}\n",
+    "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // Tip: Both System.in/out and stacking.in / stacking.out are supported!\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        StringTokenizer st = new StringTokenizer(first);\n        int n = Integer.parseInt(st.nextToken());\n        int k = Integer.parseInt(st.nextToken());\n        // Use diff[a] += 1 and diff[b + 1] -= 1, prefix sum to get heights, find median\n        System.out.println(0);\n    }\n}\n"
+  }
+}
