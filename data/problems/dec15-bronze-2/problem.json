@@ -1,0 +1,85 @@
+{
+  "id": "dec15-bronze-2",
+  "order": 51,
+  "cpid": 568,
+  "contest": "USACO 2015 December Contest",
+  "division": "Bronze",
+  "number": 2,
+  "title": "Speeding Ticket",
+  "difficulty": "Easy",
+  "recommendedTag": "Cycle 6 — Simulation & Range Discretization",
+  "fileIo": {
+    "in": "speeding.in",
+    "out": "speeding.out"
+  },
+  "sourceUrl": "https://usaco.org/index.php?page=viewproblem2&cpid=568",
+  "resultsUrl": "https://usaco.org/index.php?page=dec15results",
+  "editorialUrl": "https://usaco.org/current/data/sol_speeding_bronze_dec15.html",
+  "guideModule": "Simulation",
+  "guideUrl": "https://usaco.guide/bronze/simulation",
+  "credits": "Austin Bannister and Brian Dean",
+  "limits": {
+    "timeLimitCppMs": 2000,
+    "timeLimitPythonMs": 4000,
+    "timeLimitJavaMs": 4000,
+    "memoryLimitMb": 256
+  },
+  "tags": ["Simulation", "Arrays", "Range Discretization"],
+  "whyItMatters": "Cycle 6, Topic 2 — Simulation & Array/Grid Manipulation: Teaches one of the most reliable Bronze habits — discretizing small ranges! Expanding a 100-mile road into two length-100 arrays eliminates messy overlapping-interval endpoints and off-by-one two-pointer bugs.",
+  "statement": {
+    "paragraphs": [
+      "A 100-mile road is split into N consecutive segments (sum of lengths = 100), each with a positive integer length and a posted speed limit (1–100 mph).",
+      "Bessie drives the same 100-mile road, broken into M consecutive segments (sum of lengths = 100), each giving a positive integer length and her actual driving speed (1–100 mph).",
+      "Compute the MAXIMUM amount over the speed limit Bessie travels during any single mile of her trip. If she never exceeds the speed limit, output 0."
+    ],
+    "inputFormat": [
+      "Line 1 contains two integers N and M (1 ≤ N, M ≤ 100).",
+      "The next N lines each contain two integers: segment length and posted speed limit.",
+      "The following M lines each contain two integers: segment length and Bessie's speed.",
+      "Note: Both legacy USACO file I/O (speeding.in / speeding.out) and standard I/O (stdin / stdout) are supported in this arena."
+    ],
+    "outputFormat": [
+      "Output a single integer: the maximum amount over the speed limit Bessie drove, or 0 if she never sped."
+    ],
+    "sampleInput": "3 3\n40 75\n50 35\n10 45\n40 76\n20 30\n40 40",
+    "sampleOutput": "5",
+    "sampleExplanation": [
+      {
+        "title": "Mile-by-Mile Comparison",
+        "detail": "Miles 0–39: Bessie drives 76 vs limit 75 (+1). Miles 40–59: 30 vs 35 (−5). Miles 60–89: 40 vs 35 (+5). Miles 90–99: 40 vs 45 (−5). The largest positive excess is 5 mph.",
+        "steps": "[0..39]: +1  |  [40..59]: −5  |  [60..89]: +5  |  [90..99]: −5  ⇒  max = 5"
+      }
+    ]
+  },
+  "hints": [
+    {
+      "level": 1,
+      "title": "Don't Compare Intervals Directly",
+      "body": "Because the total road length is always exactly 100 miles, represent every single 1-mile stretch as an element in two length-100 arrays: limit[0..99] for the posted speed limit during mile i, and bessie[0..99] for Bessie's actual speed during mile i."
+    },
+    {
+      "level": 2,
+      "title": "Expand Each Segment With a Running Position Pointer",
+      "body": "Keep pos = 0. For each of the N road segments (length, speed), fill limit[pos .. pos + length − 1] with speed and advance pos += length. Don't forget to reset pos = 0 before filling bessie[0..99] from the M driving segments!"
+    },
+    {
+      "level": 3,
+      "title": "Scan All 100 Miles (Starting maxOver = 0)",
+      "body": "Initialize maxOver = 0. Loop i from 0 to 99 and update maxOver = max(maxOver, bessie[i] − limit[i]). Starting at 0 guarantees you automatically output 0 if Bessie never speeds. Remember speeding.in / speeding.out on usaco.org."
+    }
+  ],
+  "editorial": {
+    "summary": "Discretize the 100-mile road into two length-100 arrays limit[0..99] and bessie[0..99] by expanding each (length, speed) segment with a running position index. Return max(0, max_{i=0..99}(bessie[i] − limit[i])).",
+    "complexity": "Time: O(100)  |  Space: O(100)",
+    "solutions": {
+      "python": "import os\nimport sys\n\ndef solve():\n    if os.path.exists(\"speeding.in\"):\n        data = list(map(int, open(\"speeding.in\").read().split()))\n    else:\n        data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    n, m = data[0], data[1]\n    idx = 2\n    limit = []\n    for _ in range(n):\n        length, speed = data[idx], data[idx + 1]\n        idx += 2\n        limit.extend([speed] * length)\n    bessie = []\n    for _ in range(m):\n        length, speed = data[idx], data[idx + 1]\n        idx += 2\n        bessie.extend([speed] * length)\n\n    ans = max([0] + [b - l for b, l in zip(bessie, limit)])\n    if os.path.exists(\"speeding.in\"):\n        with open(\"speeding.out\", \"w\") as f:\n            f.write(f\"{ans}\\n\")\n    else:\n        print(ans)\n\nif __name__ == \"__main__\":\n    solve()\n",
+      "cpp": "#include <algorithm>\n#include <cstdio>\n#include <iostream>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    if (FILE* f = fopen(\"speeding.in\", \"r\")) {\n        fclose(f);\n        freopen(\"speeding.in\", \"r\", stdin);\n        freopen(\"speeding.out\", \"w\", stdout);\n    }\n    int n, m;\n    if (!(cin >> n >> m)) return 0;\n    int limit[100], bessie[100];\n    int pos = 0;\n    for (int i = 0; i < n; i++) {\n        int len, spd;\n        cin >> len >> spd;\n        for (int j = 0; j < len; j++) limit[pos++] = spd;\n    }\n    pos = 0;\n    for (int i = 0; i < m; i++) {\n        int len, spd;\n        cin >> len >> spd;\n        for (int j = 0; j < len; j++) bessie[pos++] = spd;\n    }\n    int maxOver = 0;\n    for (int i = 0; i < 100; i++) {\n        maxOver = max(maxOver, bessie[i] - limit[i]);\n    }\n    cout << maxOver << '\\n';\n    return 0;\n}\n",
+      "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        File inFile = new File(\"speeding.in\");\n        BufferedReader br = inFile.exists()\n            ? new BufferedReader(new FileReader(inFile))\n            : new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        StringTokenizer st = new StringTokenizer(first);\n        int n = Integer.parseInt(st.nextToken());\n        int m = Integer.parseInt(st.nextToken());\n\n        int[] limit = new int[100];\n        int pos = 0;\n        for (int i = 0; i < n; i++) {\n            st = new StringTokenizer(br.readLine());\n            int len = Integer.parseInt(st.nextToken());\n            int spd = Integer.parseInt(st.nextToken());\n            for (int j = 0; j < len; j++) limit[pos++] = spd;\n        }\n        int[] bessie = new int[100];\n        pos = 0;\n        for (int i = 0; i < m; i++) {\n            st = new StringTokenizer(br.readLine());\n            int len = Integer.parseInt(st.nextToken());\n            int spd = Integer.parseInt(st.nextToken());\n            for (int j = 0; j < len; j++) bessie[pos++] = spd;\n        }\n\n        int maxOver = 0;\n        for (int i = 0; i < 100; i++) {\n            maxOver = Math.max(maxOver, bessie[i] - limit[i]);\n        }\n\n        if (inFile.exists()) {\n            try (PrintWriter pw = new PrintWriter(new FileWriter(\"speeding.out\"))) {\n                pw.println(maxOver);\n            }\n        } else {\n            System.out.println(maxOver);\n        }\n    }\n}\n"
+    }
+  },
+  "starterCode": {
+    "python": "import sys\n\ndef solve():\n    # Tip: Both stdin/stdout and speeding.in / speeding.out are supported!\n    data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    n, m = data[0], data[1]\n    # Expand N road segments and M Bessie segments into length-100 arrays\n    print(0)\n\nif __name__ == \"__main__\":\n    solve()\n",
+    "cpp": "#include <algorithm>\n#include <iostream>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // Tip: Both cin/cout and speeding.in / speeding.out are supported!\n    int n, m;\n    if (!(cin >> n >> m)) return 0;\n    // Expand N road segments and M Bessie segments into int[100] arrays\n    cout << 0 << '\\n';\n    return 0;\n}\n",
+    "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // Tip: Both System.in/out and speeding.in / speeding.out are supported!\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        StringTokenizer st = new StringTokenizer(first);\n        int n = Integer.parseInt(st.nextToken());\n        int m = Integer.parseInt(st.nextToken());\n        // Expand N road segments and M Bessie segments into int[100] arrays\n        System.out.println(0);\n    }\n}\n"
+  }
+}
