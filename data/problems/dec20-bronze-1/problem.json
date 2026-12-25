@@ -7,6 +7,7 @@
   "number": 1,
   "title": "Do You Know Your ABCs?",
   "difficulty": "Easy",
+  "recommendedTag": "Cycle 6 Warmup — Sorting",
   "sourceUrl": "https://usaco.org/index.php?page=viewproblem2&cpid=1059",
   "resultsUrl": "https://usaco.org/index.php?page=dec20results",
   "editorialUrl": "https://usaco.org/current/data/sol_prob1_bronze_dec20.html",
@@ -20,6 +21,7 @@
     "memoryLimitMb": 256
   },
   "tags": ["Sorting", "Math", "Ad Hoc"],
+  "whyItMatters": "Cycle 6 Optional 10-Minute Bonus Warmup (Sorting): Sorting just seven positive integers immediately isolates A = nums[0], B = nums[1], and A + B + C = nums[6] — revealing C = nums[6] − A − B without any casework even when A + B < C.",
   "statement": {
     "paragraphs": [
       "Farmer John's cows have been holding a daily online gathering on the \"mooZ\" video meeting platform. For fun, they have invented a simple number game to play during the meeting to keep themselves entertained.",

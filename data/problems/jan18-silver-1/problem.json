@@ -1,0 +1,83 @@
+{
+  "id": "jan18-silver-1",
+  "order": 53,
+  "cpid": 786,
+  "contest": "USACO 2018 January Contest",
+  "division": "Silver",
+  "number": 1,
+  "title": "Lifeguards",
+  "difficulty": "Normal",
+  "recommendedTag": "Cycle 6 — Sweep Line & Active Set (Silver Bridge)",
+  "fileIo": {
+    "in": "lifeguards.in",
+    "out": "lifeguards.out"
+  },
+  "sourceUrl": "https://usaco.org/index.php?page=viewproblem2&cpid=786",
+  "resultsUrl": "https://usaco.org/index.php?page=jan18results",
+  "editorialUrl": "https://usaco.org/current/data/sol_lifeguards_silver_jan18.html",
+  "guideModule": "Introduction to Sets & Maps",
+  "guideUrl": "https://usaco.guide/bronze/intro-sets",
+  "credits": "Brian Dean",
+  "limits": {
+    "timeLimitCppMs": 2000,
+    "timeLimitPythonMs": 4000,
+    "timeLimitJavaMs": 4000,
+    "memoryLimitMb": 256
+  },
+  "tags": ["Sweep Line", "Sorting", "Sets", "Intervals", "Silver Bridge"],
+  "whyItMatters": "Cycle 6, Topic 4 — Sorting, Sets, & Maps (Coordinate Compression / Sweep Line Silver Bridge): In Bronze, timestamps were ≤ 1,000 so you could fill an array directly. Here timestamps reach 10⁹! Sorting the 2N endpoint events and sweeping with an active set computes every lifeguard's \"alone time\" in one crisp O(N log N) pass.",
+  "statement": {
+    "paragraphs": [
+      "Farmer John has hired N lifeguards (1 ≤ N ≤ 100,000) to watch his swimming pool over the day [0, 10⁹]. Lifeguard i covers the time interval [startᵢ, endᵢ] (0 ≤ startᵢ < endᵢ ≤ 10⁹), representing endᵢ − startᵢ units of time. All 2N shift endpoints are distinct, and shifts may overlap.",
+      "Due to budget limits, FJ must fire EXACTLY one lifeguard. Compute the maximum total amount of time that remains covered by at least one of the remaining N − 1 lifeguards."
+    ],
+    "inputFormat": [
+      "Line 1 contains a single integer N (1 ≤ N ≤ 100,000).",
+      "Each of the next N lines contains two integers startᵢ and endᵢ (0 ≤ startᵢ < endᵢ ≤ 10⁹) describing lifeguard i's shift. All 2N endpoints are distinct.",
+      "Note: Both legacy USACO file I/O (lifeguards.in / lifeguards.out) and standard I/O (stdin / stdout) are supported in this arena."
+    ],
+    "outputFormat": [
+      "Print a single integer: the maximum total time still covered after firing exactly one lifeguard."
+    ],
+    "sampleInput": "3\n5 9\n1 4\n3 7",
+    "sampleOutput": "7",
+    "sampleExplanation": [
+      {
+        "title": "Sweep Line Alone-Time Breakdown",
+        "detail": "Sorted events trace intervals: [1,3] only guard 2 (+2 alone); [3,4] guards 2 & 3; [4,5] only guard 3 (+1 alone); [5,7] guards 3 & 1; [7,9] only guard 1 (+2 alone). Total covered = 8. Firing guard 3 loses only 1 unit of alone time, leaving 8 − 1 = 7.",
+        "steps": "total = 8  |  alone = [2, 2, 1]  ⇒  8 − min(2, 2, 1) = 7"
+      }
+    ]
+  },
+  "hints": [
+    {
+      "level": 1,
+      "title": "Convert Each Interval Into Two Events",
+      "body": "For lifeguard i covering [start, end], create two events: (start, i) [clock in] and (end, i) [clock out]. Put all 2N events into one list and sort by time — because all endpoints are distinct, there are no ties to break!"
+    },
+    {
+      "level": 2,
+      "title": "Track the Active Set During the Sweep",
+      "body": "Maintain active (a Set of lifeguard IDs currently on duty), totalCovered, alone[0..N−1], and prevTime. For each event (t, id) in sorted order: (1) if active is non-empty, add (t − prevTime) to totalCovered; (2) if active.size() == 1, add (t − prevTime) to alone[soleGuard]; (3) toggle id in active (remove if present, else add); (4) set prevTime = t."
+    },
+    {
+      "level": 3,
+      "title": "Fire the Guard With the Least Alone Time",
+      "body": "Firing guard i only uncovers the time intervals where guard i was the SOLE guard on duty! So the remaining coverage is totalCovered − alone[i], and the answer is totalCovered − min(alone[0..N−1]). Defensive tips: use long in Java when summing timestamps up to 10⁹, use BufferedReader + StringTokenizer for N = 100,000, and remember lifeguards.in / lifeguards.out on usaco.org."
+    }
+  ],
+  "editorial": {
+    "summary": "Emit two events (startᵢ, i) and (endᵢ, i) per shift and sort all 2N events by timestamp. Sweep left-to-right tracking the active set (or active count + XOR): whenever active is non-empty, accumulate totalCovered += t − prev; whenever exactly 1 guard is active, accumulate alone[sole] += t − prev. Output totalCovered − min(alone).",
+    "complexity": "Time: O(N log N)  |  Space: O(N)",
+    "solutions": {
+      "python": "import os\nimport sys\n\ndef solve():\n    if os.path.exists(\"lifeguards.in\"):\n        data = list(map(int, open(\"lifeguards.in\").read().split()))\n    else:\n        data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    n = data[0]\n    # Pack (timestamp, id) into one int so sorting 200,000 events stays fast even in Pyodide\n    events = [0] * (2 * n)\n    idx = 1\n    for i in range(n):\n        s = data[idx]\n        e = data[idx + 1]\n        idx += 2\n        events[2 * i] = (s << 17) | i\n        events[2 * i + 1] = (e << 17) | i\n    events.sort()\n\n    mask = (1 << 17) - 1\n    on_duty = bytearray(n)\n    alone = [0] * n\n    active_cnt = 0\n    active_xor = 0\n    total_covered = 0\n    prev_t = 0\n\n    for ev in events:\n        t = ev >> 17\n        gid = ev & mask\n        if active_cnt:\n            dt = t - prev_t\n            total_covered += dt\n            if active_cnt == 1:\n                alone[active_xor] += dt\n        if on_duty[gid]:\n            on_duty[gid] = 0\n            active_cnt -= 1\n        else:\n            on_duty[gid] = 1\n            active_cnt += 1\n        active_xor ^= gid\n        prev_t = t\n\n    ans = total_covered - min(alone)\n    if os.path.exists(\"lifeguards.in\"):\n        with open(\"lifeguards.out\", \"w\") as f:\n            f.write(f\"{ans}\\n\")\n    else:\n        print(ans)\n\nif __name__ == \"__main__\":\n    solve()\n",
+      "cpp": "#include <algorithm>\n#include <cstdio>\n#include <iostream>\n#include <set>\n#include <utility>\n#include <vector>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    if (FILE* f = fopen(\"lifeguards.in\", \"r\")) {\n        fclose(f);\n        freopen(\"lifeguards.in\", \"r\", stdin);\n        freopen(\"lifeguards.out\", \"w\", stdout);\n    }\n    int n;\n    if (!(cin >> n)) return 0;\n    vector<pair<int, int>> events;\n    events.reserve(2 * n);\n    for (int i = 0; i < n; i++) {\n        int s, e;\n        cin >> s >> e;\n        events.push_back({s, i});\n        events.push_back({e, i});\n    }\n    sort(events.begin(), events.end());\n\n    set<int> active;\n    vector<long long> alone(n, 0);\n    long long totalCovered = 0;\n    int prevTime = 0;\n\n    for (auto [t, id] : events) {\n        if (!active.empty()) {\n            long long dt = t - prevTime;\n            totalCovered += dt;\n            if (active.size() == 1) {\n                alone[*active.begin()] += dt;\n            }\n        }\n        auto it = active.find(id);\n        if (it != active.end()) active.erase(it);\n        else active.insert(id);\n        prevTime = t;\n    }\n\n    long long minAlone = *min_element(alone.begin(), alone.end());\n    cout << (totalCovered - minAlone) << '\\n';\n    return 0;\n}\n",
+      "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        File inFile = new File(\"lifeguards.in\");\n        BufferedReader br = inFile.exists()\n            ? new BufferedReader(new FileReader(inFile))\n            : new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        int n = Integer.parseInt(first.trim());\n\n        long[] events = new long[2 * n];\n        for (int i = 0; i < n; i++) {\n            StringTokenizer st = new StringTokenizer(br.readLine());\n            long s = Long.parseLong(st.nextToken());\n            long e = Long.parseLong(st.nextToken());\n            events[2 * i] = (s << 17) | i;\n            events[2 * i + 1] = (e << 17) | i;\n        }\n        Arrays.sort(events);\n\n        int mask = (1 << 17) - 1;\n        Set<Integer> active = new HashSet<>();\n        long[] alone = new long[n];\n        long totalCovered = 0;\n        long prevTime = 0;\n\n        for (long ev : events) {\n            long t = ev >>> 17;\n            int id = (int) (ev & mask);\n            if (!active.isEmpty()) {\n                long dt = t - prevTime;\n                totalCovered += dt;\n                if (active.size() == 1) {\n                    alone[active.iterator().next()] += dt;\n                }\n            }\n            if (!active.remove(id)) active.add(id);\n            prevTime = t;\n        }\n\n        long minAlone = Long.MAX_VALUE;\n        for (long a : alone) if (a < minAlone) minAlone = a;\n        long ans = totalCovered - minAlone;\n\n        if (inFile.exists()) {\n            try (PrintWriter pw = new PrintWriter(new FileWriter(\"lifeguards.out\"))) {\n                pw.println(ans);\n            }\n        } else {\n            System.out.println(ans);\n        }\n    }\n}\n"
+    }
+  },
+  "starterCode": {
+    "python": "import sys\n\ndef solve():\n    # Tip: Both stdin/stdout and lifeguards.in / lifeguards.out are supported!\n    data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    n = data[0]\n    # Convert each shift [start, end] to 2 events, sort, sweep with active set\n    print(0)\n\nif __name__ == \"__main__\":\n    solve()\n",
+    "cpp": "#include <algorithm>\n#include <iostream>\n#include <set>\n#include <vector>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // Tip: Both cin/cout and lifeguards.in / lifeguards.out are supported!\n    int n;\n    if (!(cin >> n)) return 0;\n    vector<pair<int, int>> shifts(n);\n    for (int i = 0; i < n; i++) cin >> shifts[i].first >> shifts[i].second;\n    \n    // Convert each shift to 2 events, sort, sweep with active set\n    cout << 0 << '\\n';\n    return 0;\n}\n",
+    "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // Tip: Both System.in/out and lifeguards.in / lifeguards.out are supported!\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        int n = Integer.parseInt(first.trim());\n        int[] start = new int[n];\n        int[] end = new int[n];\n        for (int i = 0; i < n; i++) {\n            StringTokenizer st = new StringTokenizer(br.readLine());\n            start[i] = Integer.parseInt(st.nextToken());\n            end[i] = Integer.parseInt(st.nextToken());\n        }\n        \n        // Convert each shift to 2 events, sort, sweep with active set\n        System.out.println(0);\n    }\n}\n"
+  }
+}
