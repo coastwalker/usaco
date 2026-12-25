@@ -7,6 +7,7 @@
   "number": 2,
   "title": "Daisy Chains",
   "difficulty": "Easy",
+  "recommendedTag": "Cycle 6 Warmup — Subarray Complete Search",
   "sourceUrl": "https://usaco.org/index.php?page=viewproblem2&cpid=1060",
   "resultsUrl": "https://usaco.org/index.php?page=dec20results",
   "editorialUrl": "https://usaco.org/current/data/sol_prob2_bronze_dec20.html",
@@ -20,6 +21,7 @@
     "memoryLimitMb": 256
   },
   "tags": ["Complete Search", "Subarrays", "Math"],
+  "whyItMatters": "Cycle 6 Optional 10-Minute Bonus Warmup (Subarray Complete Search): Enumerate all N(N + 1)/2 contiguous flower ranges (N ≤ 100) and test whether any flower matches the exact subarray average using integer cross-multiplication p[k] · (j − i + 1) == sum to avoid floating-point rounding bugs.",
   "statement": {
     "paragraphs": [
       "Every day, as part of her walk around the farm, Bessie the cow visits her favorite pasture, which has N flowers (all colorful daisies) labeled 1…N lined up in a row (1 ≤ N ≤ 100). Flower i has pᵢ petals (1 ≤ pᵢ ≤ 1000).",
