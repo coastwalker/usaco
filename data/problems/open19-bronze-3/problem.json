@@ -1,0 +1,84 @@
+{
+  "id": "open19-bronze-3",
+  "order": 57,
+  "cpid": 941,
+  "contest": "USACO 2019 US Open Contest",
+  "division": "Bronze",
+  "number": 3,
+  "title": "Cow Evolution",
+  "difficulty": "Hard",
+  "recommendedTag": "Cycle 6 Bonus — Tree Structure & Crossing Features",
+  "fileIo": {
+    "in": "evolution.in",
+    "out": "evolution.out"
+  },
+  "sourceUrl": "https://usaco.org/index.php?page=viewproblem2&cpid=941",
+  "resultsUrl": "https://usaco.org/index.php?page=open19results",
+  "editorialUrl": "https://usaco.org/current/data/sol_evolution_bronze_open19.html",
+  "guideModule": "Introduction to Graphs",
+  "guideUrl": "https://usaco.guide/bronze/intro-graphs",
+  "credits": "Brian Dean",
+  "limits": {
+    "timeLimitCppMs": 2000,
+    "timeLimitPythonMs": 4000,
+    "timeLimitJavaMs": 4000,
+    "memoryLimitMb": 256
+  },
+  "tags": ["Trees", "Sets", "Ad Hoc", "Bitmasking"],
+  "whyItMatters": "Optional Bronze Tree-Structure Challenge: You never actually have to build the evolutionary tree! Cow Evolution teaches a famous necessary-and-sufficient tree condition (laminar set families): a valid tree exists iff NO two traits A and B \"cross\" (having sub-populations with only A, only B, and both A & B).",
+  "statement": {
+    "paragraphs": [
+      "You are given N distinct cow sub-populations (2 ≤ N ≤ 25). Each sub-population is described by a set of K traits (0 ≤ K ≤ 25), where each trait is a lowercase string of length at most 20. No two sub-populations share the exact same set of traits.",
+      "An evolutionary tree starts from a root population with no traits and branches out, introducing new traits along edges so each sub-population corresponds to a node holding all traits along its root-to-node path. The tree is called \"proper\" if EVERY trait evolves on AT MOST ONE edge (never independently on two separate branches).",
+      "Determine whether the given sub-populations can be explained by a proper evolutionary tree. Print \"yes\" if possible, or \"no\" otherwise (lowercase!)."
+    ],
+    "inputFormat": [
+      "Line 1 contains an integer N (2 ≤ N ≤ 25).",
+      "Each of the next N lines starts with an integer K (0 ≤ K ≤ 25), followed by K space-separated lowercase trait names (length ≤ 20).",
+      "Note: Both legacy USACO file I/O (evolution.in / evolution.out) and standard I/O (stdin / stdout) are supported in this arena."
+    ],
+    "outputFormat": [
+      "Print a single line: \"yes\" if a proper evolutionary tree exists, or \"no\" otherwise (all lowercase)."
+    ],
+    "sampleInput": "4\n2 spots firebreathing\n0\n1 flying\n2 telepathic flying",
+    "sampleOutput": "yes",
+    "sampleExplanation": [
+      {
+        "title": "No Crossing Trait Pairs",
+        "detail": "The root (empty) branches to {spots, firebreathing} and {flying}, and {flying} branches further to {flying, telepathic}. Every pair of traits is either disjoint (e.g., spots & flying) or nested (telepathic ⊂ flying), so every trait evolves once.",
+        "steps": "root → spots → firebreathing  |  root → flying → telepathic  ⇒  yes"
+      }
+    ]
+  },
+  "hints": [
+    {
+      "level": 1,
+      "title": "Don't Try to Construct the Tree!",
+      "body": "Instead of building a tree directly, ask: what makes a proper evolutionary tree IMPOSSIBLE? Suppose trait A evolved on one edge and trait B evolved on another. Either A's subtree and B's subtree are disjoint, or one sits completely inside the other!"
+    },
+    {
+      "level": 2,
+      "title": "The Crossing-Features Condition",
+      "body": "Let S(A) be the set of sub-populations possessing trait A, and S(B) the set possessing trait B. A proper tree exists if and only if NO pair of traits (A, B) satisfies ALL THREE at once:\n• some sub-population has A without B (onlyA)\n• some sub-population has B without A (onlyB)\n• some sub-population has BOTH A and B (both)"
+    },
+    {
+      "level": 3,
+      "title": "Clean Bitmask Check (And Watch Lowercase Output!)",
+      "body": "Because N ≤ 25, store a 25-bit integer mask per distinct trait (bit i = 1 iff sub-population i has that trait). Two masks m1 and m2 cross iff (m1 & m2) != 0, (m1 & m2) != m1, and (m1 & m2) != m2! Print lowercase \"yes\" or \"no\" (NOT \"YES\"/\"NO\"), and remember evolution.in / evolution.out on usaco.org."
+    }
+  ],
+  "editorial": {
+    "summary": "Map every distinct trait to the bitmask of sub-populations containing it (N ≤ 25 fits in one 32-bit int). A proper evolutionary tree exists iff the trait sets form a laminar family — i.e., for no pair of trait masks (m1, m2) do we have both overlap (m1 & m2 ≠ 0) and elements exclusive to each side (m1 & m2 ≠ m1 and m1 & m2 ≠ m2). Output lowercase \"yes\" or \"no\".",
+    "complexity": "Time: O(T² + ΣK) where T is distinct traits  |  Space: O(ΣK)",
+    "solutions": {
+      "python": "import os\nimport sys\n\ndef solve():\n    if os.path.exists(\"evolution.in\"):\n        tokens = open(\"evolution.in\").read().split()\n    else:\n        tokens = sys.stdin.read().split()\n    if not tokens:\n        return\n    n = int(tokens[0])\n    idx = 1\n    masks = {}\n    for i in range(n):\n        k = int(tokens[idx])\n        idx += 1\n        bit = 1 << i\n        for _ in range(k):\n            trait = tokens[idx]\n            idx += 1\n            masks[trait] = masks.get(trait, 0) | bit\n\n    vals = list(masks.values())\n    m = len(vals)\n    ok = True\n    for i in range(m):\n        a = vals[i]\n        for j in range(i + 1, m):\n            b = vals[j]\n            inter = a & b\n            if inter and inter != a and inter != b:\n                ok = False\n                break\n        if not ok:\n            break\n\n    ans = \"yes\\n\" if ok else \"no\\n\"\n    if os.path.exists(\"evolution.in\"):\n        with open(\"evolution.out\", \"w\") as f:\n            f.write(ans)\n    else:\n        sys.stdout.write(ans)\n\nif __name__ == \"__main__\":\n    solve()\n",
+      "cpp": "#include <cstdio>\n#include <iostream>\n#include <map>\n#include <string>\n#include <vector>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    if (FILE* f = fopen(\"evolution.in\", \"r\")) {\n        fclose(f);\n        freopen(\"evolution.in\", \"r\", stdin);\n        freopen(\"evolution.out\", \"w\", stdout);\n    }\n    int n;\n    if (!(cin >> n)) return 0;\n    map<string, int> traitMask;\n    for (int i = 0; i < n; i++) {\n        int k;\n        cin >> k;\n        int bit = 1 << i;\n        for (int j = 0; j < k; j++) {\n            string trait;\n            cin >> trait;\n            traitMask[trait] |= bit;\n        }\n    }\n    vector<int> vals;\n    vals.reserve(traitMask.size());\n    for (auto& [_, mask] : traitMask) vals.push_back(mask);\n\n    bool ok = true;\n    for (size_t i = 0; i < vals.size() && ok; i++) {\n        for (size_t j = i + 1; j < vals.size(); j++) {\n            int inter = vals[i] & vals[j];\n            if (inter != 0 && inter != vals[i] && inter != vals[j]) {\n                ok = false;\n                break;\n            }\n        }\n    }\n    cout << (ok ? \"yes\" : \"no\") << '\\n';\n    return 0;\n}\n",
+      "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        File inFile = new File(\"evolution.in\");\n        BufferedReader br = inFile.exists()\n            ? new BufferedReader(new FileReader(inFile))\n            : new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        int n = Integer.parseInt(first.trim());\n        Map<String, Integer> traitMask = new HashMap<>();\n        for (int i = 0; i < n; i++) {\n            StringTokenizer st = new StringTokenizer(br.readLine());\n            int k = Integer.parseInt(st.nextToken());\n            int bit = 1 << i;\n            for (int j = 0; j < k; j++) {\n                String trait = st.nextToken();\n                traitMask.put(trait, traitMask.getOrDefault(trait, 0) | bit);\n            }\n        }\n        int[] vals = new int[traitMask.size()];\n        int p = 0;\n        for (int v : traitMask.values()) vals[p++] = v;\n\n        boolean ok = true;\n        outer:\n        for (int i = 0; i < vals.length; i++) {\n            for (int j = i + 1; j < vals.length; j++) {\n                int inter = vals[i] & vals[j];\n                if (inter != 0 && inter != vals[i] && inter != vals[j]) {\n                    ok = false;\n                    break outer;\n                }\n            }\n        }\n        String ans = ok ? \"yes\\n\" : \"no\\n\";\n        if (inFile.exists()) {\n            try (PrintWriter pw = new PrintWriter(new FileWriter(\"evolution.out\"))) {\n                pw.print(ans);\n            }\n        } else {\n            System.out.print(ans);\n        }\n    }\n}\n"
+    }
+  },
+  "starterCode": {
+    "python": "import sys\n\ndef solve():\n    # Tip: Both stdin/stdout and evolution.in / evolution.out are supported!\n    tokens = sys.stdin.read().split()\n    if not tokens:\n        return\n    n = int(tokens[0])\n    # Check that no pair of traits has onlyA, onlyB, and both (output yes/no lowercase!)\n    print(\"yes\")\n\nif __name__ == \"__main__\":\n    solve()\n",
+    "cpp": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // Tip: Both cin/cout and evolution.in / evolution.out are supported!\n    int n;\n    if (!(cin >> n)) return 0;\n    // Check that no pair of traits crosses (output lowercase \"yes\" or \"no\"!)\n    cout << \"yes\\n\";\n    return 0;\n}\n",
+    "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // Tip: Both System.in/out and evolution.in / evolution.out are supported!\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        int n = Integer.parseInt(first.trim());\n        // Check that no pair of traits crosses (output lowercase \"yes\" or \"no\"!)\n        System.out.println(\"yes\");\n    }\n}\n"
+  }
+}

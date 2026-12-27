@@ -1,0 +1,89 @@
+{
+  "id": "jan18-silver-3",
+  "order": 56,
+  "cpid": 788,
+  "contest": "USACO 2018 January Contest",
+  "division": "Silver",
+  "number": 3,
+  "title": "MooTube",
+  "difficulty": "Normal",
+  "recommendedTag": "Cycle 6 — Weighted Tree DFS & DSU (Silver Bridge)",
+  "fileIo": {
+    "in": "mootube.in",
+    "out": "mootube.out"
+  },
+  "sourceUrl": "https://usaco.org/index.php?page=viewproblem2&cpid=788",
+  "resultsUrl": "https://usaco.org/index.php?page=jan18results",
+  "editorialUrl": "https://usaco.org/current/data/sol_mootube_silver_jan18.html",
+  "guideModule": "Introduction to Graphs",
+  "guideUrl": "https://usaco.guide/bronze/intro-graphs",
+  "credits": "Jay Leeds",
+  "limits": {
+    "timeLimitCppMs": 2000,
+    "timeLimitPythonMs": 4000,
+    "timeLimitJavaMs": 4000,
+    "memoryLimitMb": 256
+  },
+  "tags": ["Trees", "DFS / BFS", "DSU", "Silver Bridge"],
+  "whyItMatters": "Cycle 6, Topic 6 — Introduction to Graphs & Trees (Bronze-to-Silver Bridge): The classic introductory weighted-tree traversal problem. It teaches storing (neighbor, weight) adjacency lists, pruning edges below threshold k, passing a parent pointer to skip visited[] on trees — plus a bonus Gold-level offline DSU speedup that makes Python run ~100× faster!",
+  "statement": {
+    "paragraphs": [
+      "Farmer John has curated a library of N videos (1 ≤ N ≤ 5,000) linked by N − 1 bidirectional connections forming a tree. Each link (pᵢ, qᵢ) carries a positive relevance weight rᵢ (1 ≤ rᵢ ≤ 10⁹). The relevance between any two videos is defined as the MINIMUM edge weight along the unique tree path connecting them.",
+      "FJ asks Q queries (1 ≤ Q ≤ 5,000). Each query specifies a minimum threshold kᵢ (1 ≤ kᵢ ≤ 10⁹) and a starting video vᵢ (1 ≤ vᵢ ≤ N). Output how many OTHER videos have relevance at least kᵢ to video vᵢ."
+    ],
+    "inputFormat": [
+      "Line 1 contains two integers N and Q (1 ≤ N, Q ≤ 5,000).",
+      "Each of the next N − 1 lines contains three integers pᵢ, qᵢ, and rᵢ (1 ≤ pᵢ, qᵢ ≤ N, 1 ≤ rᵢ ≤ 10⁹).",
+      "Each of the final Q lines contains two integers kᵢ and vᵢ (1 ≤ kᵢ ≤ 10⁹, 1 ≤ vᵢ ≤ N).",
+      "Note: Both legacy USACO file I/O (mootube.in / mootube.out) and standard I/O (stdin / stdout) are supported in this arena."
+    ],
+    "outputFormat": [
+      "Print Q lines: line i contains the count of other videos whose relevance to vᵢ is at least kᵢ."
+    ],
+    "sampleInput": "4 3\n1 2 3\n2 3 2\n2 4 4\n1 2\n4 1\n3 1",
+    "sampleOutput": "3\n0\n2",
+    "sampleExplanation": [
+      {
+        "title": "Threshold-Filtered Reachability",
+        "detail": "Edges are (1–2, w=3), (2–3, w=2), (2–4, w=4). For (k=1, v=2), all 3 other videos are reachable. For (k=4, v=1), the only edge incident to 1 has weight 3 < 4, so 0 others are reachable. For (k=3, v=1), we reach 2 (w=3) and 4 (w=4), giving 2.",
+        "steps": "k=1, v=2 → {1,3,4} (3)  |  k=4, v=1 → {} (0)  |  k=3, v=1 → {2,4} (2)"
+      }
+    ]
+  },
+  "hints": [
+    {
+      "level": 1,
+      "title": "Restate the Bottleneck Condition",
+      "body": "Because a path's relevance is the MINIMUM edge weight along it, video u has relevance ≥ k to v if and only if EVERY edge on the path v → u has weight ≥ k. So for each query, simply pretend edges with weight < k do not exist!"
+    },
+    {
+      "level": 2,
+      "title": "One Traversal Per Query",
+      "body": "Build an adjacency list adj[u] storing pairs (neighbor, weight). For each query (k, v), start a DFS/BFS at v, traverse only edges (curr → next, w) with w ≥ k and next ≠ parent, and count newly reached nodes. Don't count starting video v itself (subtract 1 from visited count)."
+    },
+    {
+      "level": 3,
+      "title": "Why Trees Don't Need a visited[] Array (And Avoid Stack Overflow!)",
+      "body": "Because a tree has zero cycles, tracking (node, parent) prevents revisiting any node — no need to allocate or clear visited[] per query! On a straight-line tree of length 5,000, recursive DFS overflows Python's default limit of 1,000, so always use an explicit stack/queue (iterative DFS/BFS). Remember mootube.in / mootube.out on usaco.org."
+    },
+    {
+      "level": 4,
+      "title": "Python & Gold-Level Speedup (Offline DSU!)",
+      "body": "While O(Q · N) iterative DFS is blazing fast in C++/Java (~20–200 ms), 2.5 × 10⁷ edge checks can time out in Python (especially browser Pyodide). Bonus trick: sort edges AND queries by descending weight/threshold k, and unite every edge with w ≥ k using Disjoint Set Union (DSU)! Then each query's answer is simply size[find(v)] − 1 in O((N + Q) log(N + Q)) (~30 ms in Python — and solves the Gold N, Q = 100,000 version too!)."
+    }
+  ],
+  "editorial": {
+    "summary": "Build a weighted adjacency list for the tree. For each query (k, v), run iterative DFS/BFS from v following only edges with w ≥ k and next ≠ parent, outputting reached − 1 (O(Q · N) in C++/Java). In Python (and for the Gold N, Q = 100,000 version), sorting edges and queries in descending order of relevance/threshold with Disjoint Set Union answers all Q queries in O((N + Q) log(N + Q)) time.",
+    "complexity": "Time: O(Q · N) (Tree DFS) or O((N + Q) log(N + Q)) (Offline DSU)  |  Space: O(N + Q)",
+    "solutions": {
+      "python": "import os\nimport sys\n\ndef solve():\n    if os.path.exists(\"mootube.in\"):\n        data = list(map(int, open(\"mootube.in\").read().split()))\n    else:\n        data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    n, q = data[0], data[1]\n    idx = 2\n    edges = [None] * (n - 1)\n    for i in range(n - 1):\n        p, qq, r = data[idx], data[idx + 1], data[idx + 2]\n        idx += 3\n        edges[i] = (r, p, qq)\n    queries = [None] * q\n    for i in range(q):\n        k, v = data[idx], data[idx + 1]\n        idx += 2\n        queries[i] = (k, v, i)\n\n    # Offline DSU (descending relevance/threshold): fast even in browser Pyodide!\n    edges.sort(reverse=True)\n    queries.sort(reverse=True)\n\n    parent = list(range(n + 1))\n    size = [1] * (n + 1)\n\n    def find(x):\n        while parent[x] != x:\n            parent[x] = parent[parent[x]]\n            x = parent[x]\n        return x\n\n    ans = [\"\"] * q\n    ei = 0\n    m = n - 1\n    for k, v, qi in queries:\n        while ei < m and edges[ei][0] >= k:\n            _, a, b = edges[ei]\n            ei += 1\n            ra = find(a)\n            rb = find(b)\n            if ra != rb:\n                if size[ra] < size[rb]:\n                    ra, rb = rb, ra\n                parent[rb] = ra\n                size[ra] += size[rb]\n        ans[qi] = str(size[find(v)] - 1)\n\n    out = \"\\n\".join(ans) + \"\\n\"\n    if os.path.exists(\"mootube.in\"):\n        with open(\"mootube.out\", \"w\") as f:\n            f.write(out)\n    else:\n        sys.stdout.write(out)\n\nif __name__ == \"__main__\":\n    solve()\n",
+      "cpp": "#include <cstdio>\n#include <iostream>\n#include <utility>\n#include <vector>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    if (FILE* f = fopen(\"mootube.in\", \"r\")) {\n        fclose(f);\n        freopen(\"mootube.in\", \"r\", stdin);\n        freopen(\"mootube.out\", \"w\", stdout);\n    }\n    int n, q;\n    if (!(cin >> n >> q)) return 0;\n    vector<vector<pair<int, int>>> adj(n + 1);\n    for (int i = 0; i < n - 1; i++) {\n        int p, qq, r;\n        cin >> p >> qq >> r;\n        adj[p].push_back({qq, r});\n        adj[qq].push_back({p, r});\n    }\n    vector<pair<int, int>> st;\n    st.reserve(n);\n    for (int qi = 0; qi < q; qi++) {\n        int k, v;\n        cin >> k >> v;\n        st.clear();\n        st.push_back({v, 0});\n        int count = 0;\n        while (!st.empty()) {\n            auto [u, par] = st.back();\n            st.pop_back();\n            for (auto [nxt, w] : adj[u]) {\n                if (nxt != par && w >= k) {\n                    count++;\n                    st.push_back({nxt, u});\n                }\n            }\n        }\n        cout << count << '\\n';\n    }\n    return 0;\n}\n",
+      "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        File inFile = new File(\"mootube.in\");\n        BufferedReader br = inFile.exists()\n            ? new BufferedReader(new FileReader(inFile))\n            : new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        StringTokenizer st = new StringTokenizer(first);\n        int n = Integer.parseInt(st.nextToken());\n        int q = Integer.parseInt(st.nextToken());\n\n        int[] head = new int[n + 1];\n        Arrays.fill(head, -1);\n        int[] to = new int[2 * (n - 1)];\n        int[] wt = new int[2 * (n - 1)];\n        int[] nxtEdge = new int[2 * (n - 1)];\n        int ec = 0;\n        for (int i = 0; i < n - 1; i++) {\n            st = new StringTokenizer(br.readLine());\n            int p = Integer.parseInt(st.nextToken());\n            int qq = Integer.parseInt(st.nextToken());\n            int r = Integer.parseInt(st.nextToken());\n            to[ec] = qq; wt[ec] = r; nxtEdge[ec] = head[p]; head[p] = ec++;\n            to[ec] = p;  wt[ec] = r; nxtEdge[ec] = head[qq]; head[qq] = ec++;\n        }\n\n        int[] stackNode = new int[n];\n        int[] stackPar = new int[n];\n        StringBuilder sb = new StringBuilder();\n        for (int qi = 0; qi < q; qi++) {\n            st = new StringTokenizer(br.readLine());\n            int k = Integer.parseInt(st.nextToken());\n            int v = Integer.parseInt(st.nextToken());\n            int top = 0;\n            stackNode[top] = v;\n            stackPar[top] = 0;\n            top++;\n            int count = 0;\n            while (top > 0) {\n                top--;\n                int u = stackNode[top];\n                int par = stackPar[top];\n                for (int e = head[u]; e != -1; e = nxtEdge[e]) {\n                    int nxt = to[e];\n                    if (nxt != par && wt[e] >= k) {\n                        count++;\n                        stackNode[top] = nxt;\n                        stackPar[top] = u;\n                        top++;\n                    }\n                }\n            }\n            sb.append(count).append('\\n');\n        }\n\n        if (inFile.exists()) {\n            try (PrintWriter pw = new PrintWriter(new FileWriter(\"mootube.out\"))) {\n                pw.print(sb);\n            }\n        } else {\n            System.out.print(sb);\n        }\n    }\n}\n"
+    }
+  },
+  "starterCode": {
+    "python": "import sys\n\ndef solve():\n    # Tip: Both stdin/stdout and mootube.in / mootube.out are supported!\n    data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    n, q = data[0], data[1]\n    # Build weighted adjacency list and run iterative DFS/BFS (or offline DSU)\n    sys.stdout.write(\"0\\n\" * q)\n\nif __name__ == \"__main__\":\n    solve()\n",
+    "cpp": "#include <iostream>\n#include <utility>\n#include <vector>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // Tip: Both cin/cout and mootube.in / mootube.out are supported!\n    int n, q;\n    if (!(cin >> n >> q)) return 0;\n    vector<vector<pair<int, int>>> adj(n + 1);\n    for (int i = 0; i < n - 1; i++) {\n        int p, qq, r;\n        cin >> p >> qq >> r;\n        adj[p].push_back({qq, r});\n        adj[qq].push_back({p, r});\n    }\n    for (int i = 0; i < q; i++) {\n        int k, v;\n        cin >> k >> v;\n        // Iterative DFS/BFS pruning edges with weight < k (track parent!)\n        cout << 0 << '\\n';\n    }\n    return 0;\n}\n",
+    "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // Tip: Both System.in/out and mootube.in / mootube.out are supported!\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        StringTokenizer st = new StringTokenizer(first);\n        int n = Integer.parseInt(st.nextToken());\n        int q = Integer.parseInt(st.nextToken());\n        for (int i = 0; i < n - 1; i++) br.readLine();\n        // Build weighted adjacency list and answer Q queries (use iterative DFS/BFS)\n        StringBuilder sb = new StringBuilder();\n        for (int i = 0; i < q; i++) sb.append(0).append('\\n');\n        System.out.print(sb);\n    }\n}\n"
+  }
+}
