@@ -1,0 +1,83 @@
+{
+  "id": "jan16-bronze-1",
+  "order": 55,
+  "cpid": 591,
+  "contest": "USACO 2016 January Contest",
+  "division": "Bronze",
+  "number": 1,
+  "title": "Promotion Counting",
+  "difficulty": "Easy",
+  "recommendedTag": "Cycle 6 Warmup — Backward Counting",
+  "fileIo": {
+    "in": "promote.in",
+    "out": "promote.out"
+  },
+  "sourceUrl": "https://usaco.org/index.php?page=viewproblem2&cpid=591",
+  "resultsUrl": "https://usaco.org/index.php?page=jan16results",
+  "editorialUrl": "https://usaco.org/current/data/sol_promote_bronze_jan16.html",
+  "guideModule": "Introduction to Greedy Algorithms",
+  "guideUrl": "https://usaco.guide/bronze/intro-greedy",
+  "credits": "Brian Dean",
+  "limits": {
+    "timeLimitCppMs": 2000,
+    "timeLimitPythonMs": 4000,
+    "timeLimitJavaMs": 4000,
+    "memoryLimitMb": 256
+  },
+  "tags": ["Math", "Casework", "Backward Deduction", "Implementation"],
+  "whyItMatters": "Optional 10-Minute Bonus Warmup (Backward Counting / Casework): Because brand-new participants can only enter at Bronze while promotions flow strictly upward, starting at Platinum makes every division's promotion count pop out immediately in three lines of subtraction!",
+  "statement": {
+    "paragraphs": [
+      "Farmer John tracks contestant counts across four USACO divisions — Bronze, Silver, Gold, and Platinum — right before and right after a contest. New contestants may join at the Bronze level, and participants can be promoted upward (even multiple divisions in one contest), but nobody is ever demoted or removed.",
+      "Given the before and after headcounts for all four divisions (each in [0, 1,000,000]), deduce how many participants were promoted from Bronze to Silver, from Silver to Gold, and from Gold to Platinum (counting a multi-level jump such as Bronze → Gold as passing through each intermediate boundary)."
+    ],
+    "inputFormat": [
+      "Four lines, each with two space-separated integers (before, after) in [0, 1,000,000]:",
+      "Line 1: Bronze, Line 2: Silver, Line 3: Gold, Line 4: Platinum.",
+      "Note: Both legacy USACO file I/O (promote.in / promote.out) and standard I/O (stdin / stdout) are supported in this arena."
+    ],
+    "outputFormat": [
+      "Three lines containing the number of promotions from Bronze → Silver, Silver → Gold, and Gold → Platinum."
+    ],
+    "sampleInput": "1 2\n1 1\n1 1\n1 2",
+    "sampleOutput": "1\n1\n1",
+    "sampleExplanation": [
+      {
+        "title": "Deducing Promotions From the Top Down",
+        "detail": "Platinum grew from 1 to 2, so 1 contestant moved Gold → Platinum. Gold stayed at 1 despite losing 1, so 1 moved Silver → Gold. Silver stayed at 1 despite losing 1, so 1 moved Bronze → Silver (and 2 new contestants entered Bronze).",
+        "steps": "G→P = 2−1 = 1  |  S→G = (1−1) + 1 = 1  |  B→S = (1−1) + 1 = 1"
+      }
+    ]
+  },
+  "hints": [
+    {
+      "level": 1,
+      "title": "Why Bronze First Gets Stuck",
+      "body": "Brand-new contestants can enter Bronze during the contest, so Bronze's net change mixes new arrivals with promotions out. Platinum, however, has NO higher division to promote into!"
+    },
+    {
+      "level": 2,
+      "title": "Work Backward From Platinum to Bronze",
+      "body": "Let (b0, b1), (s0, s1), (g0, g1), (p0, p1) be the before/after counts:\n• goldToPlat = p1 − p0\n• silverToGold = (g1 − g0) + goldToPlat\n• bronzeToSilver = (s1 − s0) + silverToGold\n(Notice that bronzeToSilver is also simply the net growth of Silver + Gold + Platinum combined!)"
+    },
+    {
+      "level": 3,
+      "title": "Check Output Order (And File I/O Reminder)",
+      "body": "Compute top-down (G→P, S→G, B→S), then print bottom-up (B→S on line 1, S→G on line 2, G→P on line 3)! Remember promote.in / promote.out on usaco.org."
+    }
+  ],
+  "editorial": {
+    "summary": "Work downward from Platinum because no contestant leaves Platinum: gToP = p1 − p0, sToG = (g1 − g0) + gToP, and bToS = (s1 − s0) + sToG. Print bToS, sToG, and gToP on separate lines.",
+    "complexity": "Time: O(1)  |  Space: O(1)",
+    "solutions": {
+      "python": "import os\nimport sys\n\ndef solve():\n    if os.path.exists(\"promote.in\"):\n        data = list(map(int, open(\"promote.in\").read().split()))\n    else:\n        data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    b0, b1, s0, s1, g0, g1, p0, p1 = data[:8]\n    g_to_p = p1 - p0\n    s_to_g = (g1 - g0) + g_to_p\n    b_to_s = (s1 - s0) + s_to_g\n    out = f\"{b_to_s}\\n{s_to_g}\\n{g_to_p}\\n\"\n    if os.path.exists(\"promote.in\"):\n        with open(\"promote.out\", \"w\") as f:\n            f.write(out)\n    else:\n        sys.stdout.write(out)\n\nif __name__ == \"__main__\":\n    solve()\n",
+      "cpp": "#include <cstdio>\n#include <iostream>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    if (FILE* f = fopen(\"promote.in\", \"r\")) {\n        fclose(f);\n        freopen(\"promote.in\", \"r\", stdin);\n        freopen(\"promote.out\", \"w\", stdout);\n    }\n    int b0, b1, s0, s1, g0, g1, p0, p1;\n    if (!(cin >> b0 >> b1 >> s0 >> s1 >> g0 >> g1 >> p0 >> p1)) return 0;\n    int gToP = p1 - p0;\n    int sToG = (g1 - g0) + gToP;\n    int bToS = (s1 - s0) + sToG;\n    cout << bToS << '\\n' << sToG << '\\n' << gToP << '\\n';\n    return 0;\n}\n",
+      "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        File inFile = new File(\"promote.in\");\n        BufferedReader br = inFile.exists()\n            ? new BufferedReader(new FileReader(inFile))\n            : new BufferedReader(new InputStreamReader(System.in));\n        int[] before = new int[4];\n        int[] after = new int[4];\n        for (int i = 0; i < 4; i++) {\n            String line = br.readLine();\n            if (line == null) return;\n            StringTokenizer st = new StringTokenizer(line);\n            before[i] = Integer.parseInt(st.nextToken());\n            after[i] = Integer.parseInt(st.nextToken());\n        }\n        int gToP = after[3] - before[3];\n        int sToG = (after[2] - before[2]) + gToP;\n        int bToS = (after[1] - before[1]) + sToG;\n        String out = bToS + \"\\n\" + sToG + \"\\n\" + gToP + \"\\n\";\n        if (inFile.exists()) {\n            try (PrintWriter pw = new PrintWriter(new FileWriter(\"promote.out\"))) {\n                pw.print(out);\n            }\n        } else {\n            System.out.print(out);\n        }\n    }\n}\n"
+    }
+  },
+  "starterCode": {
+    "python": "import sys\n\ndef solve():\n    # Tip: Both stdin/stdout and promote.in / promote.out are supported!\n    data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    b0, b1, s0, s1, g0, g1, p0, p1 = data[:8]\n    # Work backward from Platinum down to Bronze\n    print(0)\n    print(0)\n    print(0)\n\nif __name__ == \"__main__\":\n    solve()\n",
+    "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // Tip: Both cin/cout and promote.in / promote.out are supported!\n    int b0, b1, s0, s1, g0, g1, p0, p1;\n    if (!(cin >> b0 >> b1 >> s0 >> s1 >> g0 >> g1 >> p0 >> p1)) return 0;\n    // Work backward from Platinum down to Bronze\n    cout << 0 << '\\n' << 0 << '\\n' << 0 << '\\n';\n    return 0;\n}\n",
+    "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // Tip: Both System.in/out and promote.in / promote.out are supported!\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        int[] before = new int[4];\n        int[] after = new int[4];\n        for (int i = 0; i < 4; i++) {\n            String line = br.readLine();\n            if (line == null) return;\n            StringTokenizer st = new StringTokenizer(line);\n            before[i] = Integer.parseInt(st.nextToken());\n            after[i] = Integer.parseInt(st.nextToken());\n        }\n        // Work backward from Platinum down to Bronze\n        System.out.println(\"0\\n0\\n0\");\n    }\n}\n"
+  }
+}
