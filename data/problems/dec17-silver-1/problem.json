@@ -1,0 +1,84 @@
+{
+  "id": "dec17-silver-1",
+  "order": 58,
+  "cpid": 762,
+  "contest": "USACO 2017 December Contest",
+  "division": "Silver",
+  "number": 1,
+  "title": "My Cow Ate My Homework",
+  "difficulty": "Normal",
+  "recommendedTag": "Cycle 6 — Suffix Min & Exact Fractions (Silver Bridge)",
+  "fileIo": {
+    "in": "homework.in",
+    "out": "homework.out"
+  },
+  "sourceUrl": "https://usaco.org/index.php?page=viewproblem2&cpid=762",
+  "resultsUrl": "https://usaco.org/index.php?page=dec17results",
+  "editorialUrl": "https://usaco.org/current/data/sol_homework_silver_dec17.html",
+  "guideModule": "Introduction to Prefix Sums",
+  "guideUrl": "https://usaco.guide/silver/prefix-sums",
+  "credits": "Brian Dean",
+  "limits": {
+    "timeLimitCppMs": 2000,
+    "timeLimitPythonMs": 4000,
+    "timeLimitJavaMs": 4000,
+    "memoryLimitMb": 256
+  },
+  "tags": ["Prefix / Suffix Sums", "Exact Fractions", "64-bit Integers", "Silver Bridge"],
+  "whyItMatters": "Cycle 6, Topic 7 — Rectangle Geometry & Prefix Sums (Silver Bridge): Wraps up Cycle 6 by pairing two essential Silver habits: sweeping backward to maintain running suffix sum and suffix min in O(N) time, and comparing fractions EXACTLY with 64-bit integer cross-multiplication so floating-point rounding bugs never break ties!",
+  "statement": {
+    "paragraphs": [
+      "You completed N homework problems (3 ≤ N ≤ 100,000), earning integer scores between 0 and 10,000 on each. Your teacher grades the assignment by dropping the single lowest score (one copy in case of ties) and averaging the rest.",
+      "Unfortunately, Bessie ate the first K problems (where 1 ≤ K ≤ N − 2). Your teacher agrees to apply the same rule — drop the single lowest score among the remaining N − K problems and average the rest.",
+      "Find ALL values of K (1 ≤ K ≤ N − 2) that yield the MAXIMUM possible final average, and print them in strictly increasing order, one per line."
+    ],
+    "inputFormat": [
+      "Line 1 contains a single integer N (3 ≤ N ≤ 100,000).",
+      "Line 2 contains N space-separated integers giving the homework scores (each in [0, 10,000]).",
+      "Note: Both legacy USACO file I/O (homework.in / homework.out) and standard I/O (stdin / stdout) are supported in this arena."
+    ],
+    "outputFormat": [
+      "Output all optimal values of K in strictly increasing order, one per line."
+    ],
+    "sampleInput": "5\n3 1 9 2 7",
+    "sampleOutput": "2",
+    "sampleExplanation": [
+      {
+        "title": "Evaluating Each Suffix Average",
+        "detail": "K=1 leaves [1,9,2,7] → drop 1 → (9+2+7)/3 = 6. K=2 leaves [9,2,7] → drop 2 → (9+7)/2 = 8. K=3 leaves [2,7] → drop 2 → 7/1 = 7. Only K = 2 achieves the maximum average of 8.",
+        "steps": "K=1: 18/3 = 6  |  K=2: 16/2 = 8 (best)  |  K=3: 7/1 = 7  ⇒  2"
+      }
+    ]
+  },
+  "hints": [
+    {
+      "level": 1,
+      "title": "Scan Backward From the Right End",
+      "body": "When Bessie eats the first K questions, the remaining questions are scores[K .. N − 1] (0-indexed). Initialize suffixSum = scores[N − 1] and suffixMin = scores[N − 1], then sweep K from N − 2 down to 1 — adding just one element per step: suffixSum += scores[K] and suffixMin = min(suffixMin, scores[K])!"
+    },
+    {
+      "level": 2,
+      "title": "Compute the Exact Numerator & Denominator",
+      "body": "For each K from N − 2 down to 1:\n• num = suffixSum − suffixMin\n• den = (N − K) − 1 (since N − K scores remain and 1 minimum is dropped)"
+    },
+    {
+      "level": 3,
+      "title": "Never Compare Averages With Floating-Point (+ 64-bit Overflow!)",
+      "body": "Floating-point rounding can invent or miss ties! Initialize bestNum = -1, bestDen = 1 (so K = N − 2 always wins first, even if its average is 0). Compare exact fractions using 64-bit cross-multiplication (num · bestDen reaches 10¹⁴, overflowing 32-bit int!):\n• if num * bestDen > bestNum * den: update best and reset answers = [K]\n• else if num * bestDen == bestNum * den: append K\nReverse answers before printing in increasing order! Remember homework.in / homework.out on usaco.org."
+    }
+  ],
+  "editorial": {
+    "summary": "Sweep K backward from N − 2 down to 1 while maintaining suffixSum and suffixMin in O(1) per step. Compare num / den = (suffixSum − suffixMin) / (N − K − 1) against bestNum / bestDen via exact 64-bit cross-multiplication, collecting all tied winners and printing them in ascending order.",
+    "complexity": "Time: O(N)  |  Space: O(N)",
+    "solutions": {
+      "python": "import os\nimport sys\n\ndef solve():\n    if os.path.exists(\"homework.in\"):\n        data = list(map(int, open(\"homework.in\").read().split()))\n    else:\n        data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    n = data[0]\n    scores = data[1:1 + n]\n\n    suffix_sum = scores[n - 1]\n    suffix_min = scores[n - 1]\n    best_num = -1\n    best_den = 1\n    best_k = []\n\n    for k in range(n - 2, 0, -1):\n        val = scores[k]\n        suffix_sum += val\n        if val < suffix_min:\n            suffix_min = val\n        num = suffix_sum - suffix_min\n        den = n - k - 1\n        lhs = num * best_den\n        rhs = best_num * den\n        if lhs > rhs:\n            best_num = num\n            best_den = den\n            best_k = [k]\n        elif lhs == rhs:\n            best_k.append(k)\n\n    best_k.reverse()\n    out = \"\\n\".join(map(str, best_k)) + \"\\n\"\n    if os.path.exists(\"homework.in\"):\n        with open(\"homework.out\", \"w\") as f:\n            f.write(out)\n    else:\n        sys.stdout.write(out)\n\nif __name__ == \"__main__\":\n    solve()\n",
+      "cpp": "#include <algorithm>\n#include <cstdio>\n#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    if (FILE* f = fopen(\"homework.in\", \"r\")) {\n        fclose(f);\n        freopen(\"homework.in\", \"r\", stdin);\n        freopen(\"homework.out\", \"w\", stdout);\n    }\n    int n;\n    if (!(cin >> n)) return 0;\n    vector<long long> scores(n);\n    for (int i = 0; i < n; i++) cin >> scores[i];\n\n    long long suffixSum = scores[n - 1];\n    long long suffixMin = scores[n - 1];\n    long long bestNum = -1, bestDen = 1;\n    vector<int> bestK;\n\n    for (int k = n - 2; k >= 1; k--) {\n        suffixSum += scores[k];\n        suffixMin = min(suffixMin, scores[k]);\n        long long num = suffixSum - suffixMin;\n        long long den = n - k - 1;\n        long long lhs = num * bestDen;\n        long long rhs = bestNum * den;\n        if (lhs > rhs) {\n            bestNum = num;\n            bestDen = den;\n            bestK.clear();\n            bestK.push_back(k);\n        } else if (lhs == rhs) {\n            bestK.push_back(k);\n        }\n    }\n\n    reverse(bestK.begin(), bestK.end());\n    for (int k : bestK) cout << k << '\\n';\n    return 0;\n}\n",
+      "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        File inFile = new File(\"homework.in\");\n        BufferedReader br = inFile.exists()\n            ? new BufferedReader(new FileReader(inFile))\n            : new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        int n = Integer.parseInt(first.trim());\n        long[] scores = new long[n];\n        StringTokenizer st = new StringTokenizer(br.readLine());\n        for (int i = 0; i < n; i++) {\n            while (!st.hasMoreTokens()) st = new StringTokenizer(br.readLine());\n            scores[i] = Long.parseLong(st.nextToken());\n        }\n\n        long suffixSum = scores[n - 1];\n        long suffixMin = scores[n - 1];\n        long bestNum = -1L, bestDen = 1L;\n        List<Integer> bestK = new ArrayList<>();\n\n        for (int k = n - 2; k >= 1; k--) {\n            suffixSum += scores[k];\n            if (scores[k] < suffixMin) suffixMin = scores[k];\n            long num = suffixSum - suffixMin;\n            long den = n - k - 1;\n            long lhs = num * bestDen;\n            long rhs = bestNum * den;\n            if (lhs > rhs) {\n                bestNum = num;\n                bestDen = den;\n                bestK.clear();\n                bestK.add(k);\n            } else if (lhs == rhs) {\n                bestK.add(k);\n            }\n        }\n\n        Collections.reverse(bestK);\n        StringBuilder sb = new StringBuilder();\n        for (int k : bestK) sb.append(k).append('\\n');\n\n        if (inFile.exists()) {\n            try (PrintWriter pw = new PrintWriter(new FileWriter(\"homework.out\"))) {\n                pw.print(sb);\n            }\n        } else {\n            System.out.print(sb);\n        }\n    }\n}\n"
+    }
+  },
+  "starterCode": {
+    "python": "import sys\n\ndef solve():\n    # Tip: Both stdin/stdout and homework.in / homework.out are supported!\n    data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    n = data[0]\n    scores = data[1:1 + n]\n    # Sweep backward from k = n - 2 down to 1 using exact integer cross-multiplication\n    print(1)\n\nif __name__ == \"__main__\":\n    solve()\n",
+    "cpp": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // Tip: Both cin/cout and homework.in / homework.out are supported!\n    int n;\n    if (!(cin >> n)) return 0;\n    vector<long long> scores(n);\n    for (int i = 0; i < n; i++) cin >> scores[i];\n    // Sweep backward from k = n - 2 down to 1 using 64-bit cross-multiplication\n    cout << 1 << '\\n';\n    return 0;\n}\n",
+    "java": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        // Tip: Both System.in/out and homework.in / homework.out are supported!\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        int n = Integer.parseInt(first.trim());\n        long[] scores = new long[n];\n        StringTokenizer st = new StringTokenizer(br.readLine());\n        for (int i = 0; i < n; i++) {\n            while (!st.hasMoreTokens()) st = new StringTokenizer(br.readLine());\n            scores[i] = Long.parseLong(st.nextToken());\n        }\n        // Sweep backward from k = n - 2 down to 1 using long cross-multiplication\n        System.out.println(1);\n    }\n}\n"
+  }
+}
