@@ -1,0 +1,75 @@
+{
+  "id": "cses-1625",
+  "order": 60,
+  "cpid": 1625,
+  "contest": "CSES Problem Set",
+  "division": "Bronze",
+  "number": 1625,
+  "title": "Grid Paths",
+  "difficulty": "Hard",
+  "recommendedTag": "Cycle 7 — Backtracking & Geometric Pruning (CSES 1625)",
+  "sourceUrl": "https://cses.fi/problemset/task/1625",
+  "guideModule": "Complete Search with Recursion",
+  "guideUrl": "https://usaco.guide/bronze/complete-rec",
+  "credits": "CSES / USACO Guide Bronze",
+  "limits": {
+    "timeLimitCppMs": 1000,
+    "timeLimitPythonMs": 4000,
+    "timeLimitJavaMs": 4000,
+    "memoryLimitMb": 512
+  },
+  "tags": ["Recursion", "Backtracking", "Pruning", "Grid", "CSES"],
+  "whyItMatters": "Cycle 7, Topic 1 — Complete Search with Recursion & Backtracking (Pruning): Without pruning, exploring a 7 × 7 Hamiltonian path visits tens of billions of states. Adding sentinel border padding plus 3 geometric pruning rules (early destination exit, corridor split, forced moves) and dead-end lookahead shrinks the worst case (48 wildcards) down to ~2.86 million calls — the gold-standard backtracking pruning drill!",
+  "statement": {
+    "paragraphs": [
+      "On a 7 × 7 grid (49 squares), consider all self-avoiding paths that begin at the upper-left corner (1, 1), visit every single square EXACTLY once (48 moves total), and finish at the lower-left corner (7, 1).",
+      "Each path is encoded as a 48-character string of moves: 'U' (up), 'D' (down), 'L' (left), and 'R' (right). Given a 48-character pattern that may also contain '?' wildcards (matching any direction), count how many valid paths match the pattern."
+    ],
+    "inputFormat": [
+      "A single line containing a 48-character string made of 'U', 'D', 'L', 'R', and '?'."
+    ],
+    "outputFormat": [
+      "Print a single integer: the total number of valid 48-step paths matching the description."
+    ],
+    "sampleInput": "??????R??????U??????????????????????????LD????D?",
+    "sampleOutput": "201",
+    "sampleExplanation": [
+      {
+        "title": "Sample & Full-Wildcard Benchmark",
+        "detail": "Exactly 201 valid 48-step paths from (1, 1) to (7, 1) match the sample constraints (step 6='R', step 13='U', steps 40–41='LD', step 46='D'). When all 48 characters are '?', there are 88,418 total valid paths.",
+        "steps": "start (1, 1)  →  48 unique steps  →  end (7, 1)  ⇒  201 matching paths"
+      }
+    ]
+  },
+  "hints": [
+    {
+      "level": 1,
+      "title": "Pad the Grid With a Sentinel Border (9 × 9)",
+      "body": "Store the 7 × 7 board inside a 9 × 9 boolean array visited[9][9] (or flat 81-element array) with rows 0, 8 and columns 0, 8 pre-marked visited! Valid cells sit at (1..7, 1..7), eliminating every bounds check inside the recursion hot loop. Double-check the destination: (row 7, col 1) — LOWER-LEFT — not (7, 7)!"
+    },
+    {
+      "level": 2,
+      "title": "The 3 Essential Pruning Rules",
+      "body": "1. Early Exit at Destination: If you arrive at (7, 1) with step < 48, return immediately — you can never leave (7, 1) and still end there.\n2. Corridor Split (The Magic Pruning): If UP and DOWN are both visited while LEFT and RIGHT are both unvisited — OR LEFT and RIGHT are both visited while UP and DOWN are both unvisited — you just split the remaining grid into two disconnected halves! Return immediately.\n3. Follow Forced Moves: If pattern[step] != '?', try ONLY that single direction."
+    },
+    {
+      "level": 3,
+      "title": "Dead-End Lookahead & Manhattan Distance (Java/Python Speed!)",
+      "body": "Check every unvisited neighbor (other than destination (7, 1)): if it already has ≥ 3 visited orthogonal neighbors, you MUST step into it right now or it becomes an unreachable dead end forever (and if TWO neighbors are dead ends, return immediately!). Adding remaining-step Manhattan pruning (rem < |r − 7| + |c − 1|) cuts the all-'?' worst case down to < 2s even in Python 3, ~0.2s in Java, and ~0.08s in C++!"
+    }
+  ],
+  "editorial": {
+    "summary": "Pad the 7 × 7 grid to 9 × 9 with pre-visited sentinel borders. Run recursive backtracking from (1, 1) to (7, 1) using early destination exit, corridor-split detection, forced-move pruning, dead-end neighbor lookahead (forcing any neighbor with ≥ 3 visited neighbors, or pruning if 2 exist), and Manhattan distance pruning in Python.",
+    "complexity": "Time: ~2.86M calls worst-case (48 wildcards, pruned from ~76B)  |  Space: O(49)",
+    "solutions": {
+      "python": "import sys\n\ndef solve():\n    data = sys.stdin.read().split()\n    if not data:\n        return\n    s = data[0]\n\n    # Flatten 9x9 padded grid into an 81-element list (outer border pre-marked visited=1)\n    vis = [1] * 81\n    for r in range(1, 8):\n        base = r * 9\n        for c in range(1, 8):\n            vis[base + c] = 0\n    vis[10] = 1  # (1, 1)\n    dest = 64    # (7, 1) = 7 * 9 + 1\n\n    dmap = {\"U\": -9, \"R\": 1, \"D\": 9, \"L\": -1}\n    p = [dmap.get(ch, 0) for ch in s]\n    dist = [0] * 81\n    for r in range(1, 8):\n        for c in range(1, 8):\n            dist[r * 9 + c] = (7 - r) + (c - 1)\n\n    ans = 0\n\n    def dfs(pos, rem):\n        nonlocal ans\n        if pos == dest:\n            if rem == 0:\n                ans += 1\n            return\n        if rem < dist[pos]:\n            return\n        u = vis[pos - 9]\n        d = vis[pos + 9]\n        l = vis[pos - 1]\n        r = vis[pos + 1]\n        if (u and d and not l and not r) or (l and r and not u and not d):\n            return\n        forced = p[48 - rem]\n        if forced:\n            npos = pos + forced\n            if not vis[npos]:\n                vis[npos] = 1\n                dfs(npos, rem - 1)\n                vis[npos] = 0\n            return\n        must = 0\n        if not u:\n            np = pos - 9\n            if np != dest and vis[np - 9] + vis[np + 9] + vis[np - 1] + vis[np + 1] >= 3:\n                must = np\n        if not d:\n            np = pos + 9\n            if np != dest and vis[np - 9] + vis[np + 9] + vis[np - 1] + vis[np + 1] >= 3:\n                if must:\n                    return\n                must = np\n        if not l:\n            np = pos - 1\n            if np != dest and vis[np - 9] + vis[np + 9] + vis[np - 1] + vis[np + 1] >= 3:\n                if must:\n                    return\n                must = np\n        if not r:\n            np = pos + 1\n            if np != dest and vis[np - 9] + vis[np + 9] + vis[np - 1] + vis[np + 1] >= 3:\n                if must:\n                    return\n                must = np\n        rem1 = rem - 1\n        if must:\n            vis[must] = 1\n            dfs(must, rem1)\n            vis[must] = 0\n            return\n        if not u:\n            np = pos - 9\n            vis[np] = 1\n            dfs(np, rem1)\n            vis[np] = 0\n        if not d:\n            np = pos + 9\n            vis[np] = 1\n            dfs(np, rem1)\n            vis[np] = 0\n        if not l:\n            np = pos - 1\n            vis[np] = 1\n            dfs(np, rem1)\n            vis[np] = 0\n        if not r:\n            np = pos + 1\n            vis[np] = 1\n            dfs(np, rem1)\n            vis[np] = 0\n\n    dfs(10, 48)\n    print(ans)\n\nif __name__ == \"__main__\":\n    solve()\n",
+      "cpp": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint p[48];\nbool vis[9][9];\nint ans = 0;\nconst int dr[4] = {-1, 0, 1, 0};\nconst int dc[4] = {0, 1, 0, -1};\n\nvoid dfs(int r, int c, int step) {\n    if (r == 7 && c == 1) {\n        if (step == 48) ans++;\n        return;\n    }\n    if (step == 48) return;\n\n    if ((vis[r - 1][c] && vis[r + 1][c] && !vis[r][c - 1] && !vis[r][c + 1]) ||\n        (vis[r][c - 1] && vis[r][c + 1] && !vis[r - 1][c] && !vis[r + 1][c])) {\n        return;\n    }\n\n    int forced = p[step];\n    if (forced != -1) {\n        int nr = r + dr[forced], nc = c + dc[forced];\n        if (!vis[nr][nc]) {\n            vis[nr][nc] = true;\n            dfs(nr, nc, step + 1);\n            vis[nr][nc] = false;\n        }\n        return;\n    }\n\n    int mustDir = -1;\n    for (int d = 0; d < 4; d++) {\n        int nr = r + dr[d], nc = c + dc[d];\n        if (!vis[nr][nc] && !(nr == 7 && nc == 1)) {\n            int cnt = vis[nr - 1][nc] + vis[nr + 1][nc] + vis[nr][nc - 1] + vis[nr][nc + 1];\n            if (cnt >= 3) {\n                if (mustDir != -1) return;\n                mustDir = d;\n            }\n        }\n    }\n    if (mustDir != -1) {\n        int nr = r + dr[mustDir], nc = c + dc[mustDir];\n        vis[nr][nc] = true;\n        dfs(nr, nc, step + 1);\n        vis[nr][nc] = false;\n        return;\n    }\n\n    for (int d = 0; d < 4; d++) {\n        int nr = r + dr[d], nc = c + dc[d];\n        if (!vis[nr][nc]) {\n            vis[nr][nc] = true;\n            dfs(nr, nc, step + 1);\n            vis[nr][nc] = false;\n        }\n    }\n}\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    string s;\n    if (!(cin >> s)) return 0;\n    for (int i = 0; i < 48; i++) {\n        p[i] = (s[i] == 'U') ? 0 : (s[i] == 'R') ? 1 : (s[i] == 'D') ? 2 : (s[i] == 'L') ? 3 : -1;\n    }\n    for (int i = 0; i < 9; i++) {\n        vis[0][i] = vis[8][i] = vis[i][0] = vis[i][8] = true;\n    }\n    vis[1][1] = true;\n    dfs(1, 1, 0);\n    cout << ans << '\\n';\n    return 0;\n}\n",
+      "java": "import java.io.*;\n\npublic class Main {\n    static int[] p = new int[48];\n    static boolean[][] vis = new boolean[9][9];\n    static int ans = 0;\n    static final int[] dr = {-1, 0, 1, 0};\n    static final int[] dc = {0, 1, 0, -1};\n\n    static void dfs(int r, int c, int step) {\n        if (r == 7 && c == 1) {\n            if (step == 48) ans++;\n            return;\n        }\n        if (step == 48) return;\n\n        if ((vis[r - 1][c] && vis[r + 1][c] && !vis[r][c - 1] && !vis[r][c + 1]) ||\n            (vis[r][c - 1] && vis[r][c + 1] && !vis[r - 1][c] && !vis[r + 1][c])) {\n            return;\n        }\n\n        int forced = p[step];\n        if (forced != -1) {\n            int nr = r + dr[forced];\n            int nc = c + dc[forced];\n            if (!vis[nr][nc]) {\n                vis[nr][nc] = true;\n                dfs(nr, nc, step + 1);\n                vis[nr][nc] = false;\n            }\n            return;\n        }\n\n        int mustDir = -1;\n        for (int d = 0; d < 4; d++) {\n            int nr = r + dr[d];\n            int nc = c + dc[d];\n            if (!vis[nr][nc] && !(nr == 7 && nc == 1)) {\n                int cnt = (vis[nr - 1][nc] ? 1 : 0) + (vis[nr + 1][nc] ? 1 : 0)\n                        + (vis[nr][nc - 1] ? 1 : 0) + (vis[nr][nc + 1] ? 1 : 0);\n                if (cnt >= 3) {\n                    if (mustDir != -1) return;\n                    mustDir = d;\n                }\n            }\n        }\n        if (mustDir != -1) {\n            int nr = r + dr[mustDir];\n            int nc = c + dc[mustDir];\n            vis[nr][nc] = true;\n            dfs(nr, nc, step + 1);\n            vis[nr][nc] = false;\n            return;\n        }\n\n        for (int d = 0; d < 4; d++) {\n            int nr = r + dr[d];\n            int nc = c + dc[d];\n            if (!vis[nr][nc]) {\n                vis[nr][nc] = true;\n                dfs(nr, nc, step + 1);\n                vis[nr][nc] = false;\n            }\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String s = br.readLine();\n        if (s == null) return;\n        s = s.trim();\n        for (int i = 0; i < 48; i++) {\n            char ch = s.charAt(i);\n            p[i] = (ch == 'U') ? 0 : (ch == 'R') ? 1 : (ch == 'D') ? 2 : (ch == 'L') ? 3 : -1;\n        }\n        for (int i = 0; i < 9; i++) {\n            vis[0][i] = vis[8][i] = vis[i][0] = vis[i][8] = true;\n        }\n        vis[1][1] = true;\n        dfs(1, 1, 0);\n        System.out.println(ans);\n    }\n}\n"
+    }
+  },
+  "starterCode": {
+    "python": "import sys\n\ndef solve():\n    data = sys.stdin.read().split()\n    if not data:\n        return\n    pattern = data[0]\n    # Use a padded 9x9 grid, corridor-split pruning, and dead-end lookahead\n    # Start at (1, 1) and finish at (7, 1) after exactly 48 moves\n    print(0)\n\nif __name__ == \"__main__\":\n    solve()\n",
+    "cpp": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    string pattern;\n    if (!(cin >> pattern)) return 0;\n    // Use a padded 9x9 visited[][] array, corridor-split pruning, and dead-end lookahead\n    // Start at (1, 1) and finish at (7, 1) after exactly 48 moves\n    cout << 0 << '\\n';\n    return 0;\n}\n",
+    "java": "import java.io.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String pattern = br.readLine();\n        if (pattern == null) return;\n        pattern = pattern.trim();\n        // Use a padded 9x9 visited[][] array, corridor-split pruning, and dead-end lookahead\n        // Start at (1, 1) and finish at (7, 1) after exactly 48 moves\n        System.out.println(0);\n    }\n}\n"
+  }
+}
