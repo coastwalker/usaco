@@ -5,6 +5,7 @@ import ProblemDrawer from './components/ProblemDrawer.jsx';
 import ProblemPanel from './components/ProblemPanel.jsx';
 import CodeEditor from './components/CodeEditor.jsx';
 import ConsolePanel from './components/ConsolePanel.jsx';
+import BronzeHub from './components/BronzeHub.jsx';
 import { fetchProblem, fetchProblems, runCode, submitCode } from './utils/api.js';
 import { clearSession, getSavedSession } from './utils/auth.js';
 
@@ -31,6 +32,10 @@ export default function App() {
   const [session, setSession] = useState(() => getSavedSession());
   const [theme, setTheme] = useState(() => readJson('theme:v2', 'dark'));
   const [fontSize, setFontSize] = useState(() => readJson('fontSize', 14));
+  const [activeView, setActiveView] = useState(() => {
+    const saved = readJson('activeView', 'arena');
+    return saved === 'bronze' ? 'bronze' : 'arena';
+  });
   const [problems, setProblems] = useState([]);
   const [activeProblemId, setActiveProblemId] = useState(() =>
     readJson('activeProblemId', null)
@@ -75,6 +80,10 @@ export default function App() {
   }, [fontSize]);
 
   useEffect(() => {
+    writeJson('activeView', activeView);
+  }, [activeView]);
+
+  useEffect(() => {
     writeJson('language', language);
   }, [language]);
 
@@ -83,6 +92,15 @@ export default function App() {
       writeJson('activeProblemId', activeProblemId);
     }
   }, [activeProblemId]);
+
+  useEffect(() => {
+    if (!session) return;
+    if (activeView === 'bronze') {
+      document.title = 'USACO Bronze Hub — USACO Arena';
+    } else if (activeProblem) {
+      document.title = `${activeProblem.title} — USACO Arena`;
+    }
+  }, [session, activeView, activeProblem]);
 
   // Load problem catalog after signing in
   useEffect(() => {
@@ -113,7 +131,9 @@ export default function App() {
         setRunResult(null);
         setJudgeResult(null);
         setErrorMessage('');
-        document.title = `${prob.title} — USACO Arena`;
+        if (activeView !== 'bronze') {
+          document.title = `${prob.title} — USACO Arena`;
+        }
       })
       .catch((err) => setErrorMessage(err.message));
   }, [session, activeProblemId]);
@@ -301,6 +321,11 @@ export default function App() {
     setSession(null);
   };
 
+  const handleOpenProblem = useCallback((id) => {
+    setActiveProblemId(id);
+    setActiveView('arena');
+  }, []);
+
   if (!session) {
     return (
       <LoginScreen
@@ -319,9 +344,11 @@ export default function App() {
   return (
     <div className="app-shell">
       <Header
+        activeView={activeView}
+        onViewChange={setActiveView}
         problems={problems}
         activeProblem={activeProblem}
-        onSelectProblem={setActiveProblemId}
+        onSelectProblem={handleOpenProblem}
         onOpenDrawer={() => setDrawerOpen(true)}
         solvedCount={solvedCount}
         isSolved={Boolean(activeProblem && solvedIds[activeProblem.id])}
@@ -337,10 +364,19 @@ export default function App() {
         problems={problems}
         activeProblemId={activeProblemId}
         solvedIds={solvedIds}
-        onSelectProblem={setActiveProblemId}
+        onSelectProblem={handleOpenProblem}
       />
 
-      <main ref={workspaceRef} className="workspace">
+      {activeView === 'bronze' ? (
+        <BronzeHub
+          problems={problems}
+          solvedIds={solvedIds}
+          language={language}
+          onLanguageChange={setLanguage}
+          onOpenProblem={handleOpenProblem}
+        />
+      ) : (
+        <main ref={workspaceRef} className="workspace">
         <div style={{ width: `${leftPct}%`, height: '100%', minWidth: 0 }}>
           <ProblemPanel
             problem={activeProblem}
@@ -412,6 +448,7 @@ export default function App() {
           </div>
         </div>
       </main>
+      )}
     </div>
   );
 }

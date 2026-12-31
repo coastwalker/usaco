@@ -4,7 +4,9 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  Code2,
   ExternalLink,
+  GraduationCap,
   List,
   LogOut,
   Moon,
@@ -24,6 +26,8 @@ function formatTime(totalSeconds) {
 }
 
 export default function Header({
+  activeView = 'arena',
+  onViewChange,
   problems,
   activeProblem,
   onSelectProblem,
@@ -61,7 +65,37 @@ export default function Header({
 
         <span className="header-divider" />
 
-        <div className="problem-nav-cluster">
+        {onViewChange && (
+          <div className="view-switcher" role="tablist" aria-label="Workspace mode">
+            <button
+              id="nav-arena-btn"
+              type="button"
+              role="tab"
+              aria-selected={activeView === 'arena'}
+              className={`view-switch-btn ${activeView === 'arena' ? 'active' : ''}`}
+              onClick={() => onViewChange('arena')}
+            >
+              <Code2 size={14} />
+              <span>Arena</span>
+            </button>
+            <button
+              id="nav-bronze-btn"
+              type="button"
+              role="tab"
+              aria-selected={activeView === 'bronze'}
+              className={`view-switch-btn bronze ${activeView === 'bronze' ? 'active' : ''}`}
+              onClick={() => onViewChange('bronze')}
+            >
+              <GraduationCap size={14} />
+              <span>Bronze Hub</span>
+            </button>
+          </div>
+        )}
+
+        {activeView === 'arena' && <span className="header-divider" />}
+
+        {activeView === 'arena' ? (
+          <div className="problem-nav-cluster">
           <button
             id="problem-list-btn"
             type="button"
@@ -104,8 +138,22 @@ export default function Header({
             <ChevronRight size={15} />
           </button>
         </div>
+        ) : (
+          <button
+            type="button"
+            className="problem-list-trigger"
+            onClick={onOpenDrawer}
+            title="Jump to any practice problem"
+          >
+            <List size={15} />
+            <span>Problems</span>
+            <span className="solved-counter-chip">
+              {solvedCount}/{problems.length || 61}
+            </span>
+          </button>
+        )}
 
-        {activeProblem && (
+        {activeView === 'arena' && activeProblem && (
           <span
             className={`division-badge division-${(activeProblem.division || 'Bronze').toLowerCase()}`}
           >
@@ -113,7 +161,7 @@ export default function Header({
           </span>
         )}
 
-        {isSolved && (
+        {activeView === 'arena' && isSolved && (
           <span className="solved-pill" title="Passed all official test cases">
             <CheckCircle2 size={13} />
             Solved
@@ -152,7 +200,7 @@ export default function Header({
       </div>
 
       <div className="header-right">
-        {activeProblem?.sourceUrl && (
+        {activeView === 'arena' && activeProblem?.sourceUrl && (
           <a
             href={activeProblem.sourceUrl}
             target="_blank"
