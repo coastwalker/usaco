@@ -68,7 +68,7 @@ A LeetCode & USACO-style online competitive programming practice web app built f
 
 ## Features
 
-- **Dedicated USACO Bronze Hub**: Interactive 4-phase, 13-module learning journey grounded in official `usaco.guide/bronze` and 2026–2027 `usaco.org` rules (tailored for Eastlake HS AP CS A Java / Python / C++), featuring Java/Python/C++ pattern switchers, **41 concept & trap quizzes** + randomized 10-question Readiness Exam targeting 700/1000, a live **Big-O & 256 MB Complexity Lab**, an **8-day pre-contest sprint plan** (Jan 8–11, 2027), interactive readiness checklist, and 1-click **"Solve in Arena"** links across all 61 problems
+- **Default USACO Bronze Hub (Python 3.6.9 Focus)**: Beginner-first landing hub designed for the **Jan 8–11, 2027 First Contest** (`700/1000` Silver promotion target) — includes **14 Python-only lessons** (starting with *Start Here: USACO 101 & Python I/O*), a **6-step Starter Ladder**, **45 Python quizzes** + **3-min Beginner Diagnostic** & **12-Q Readiness Exam**, a **Python Playbook** (I/O recipes, Python 3.6.9 compatibility, interactive Bug-Spotter flashcards), a **Python 3 Big-O Lab**, an interactive **“How to Hit 700/1000” Score Calculator**, checkable **8-day sprint plan**, official USACO debugging checklist, and 1-click **"Solve in Python"** links across all 61 problems
 - **Real Online Code Execution**: Write and run code in **Python 3**, **C++17 (`g++ -O2`)**, or **Java (`javac`/`java`)**
 - **USACO-Style Judging**: Official numbered test-case grid (`*` AC, `x` WA, `t` TLE, `!` RE, `C` CE) with per-test runtime in milliseconds and authentic USACO time limits (2s C++, 4s Python/Java)
 - **Custom Testcase Runner**: Run against official sample input or custom stdin with automatic expected-output comparison

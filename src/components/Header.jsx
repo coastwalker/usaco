@@ -26,7 +26,7 @@ function formatTime(totalSeconds) {
 }
 
 export default function Header({
-  activeView = 'arena',
+  activeView = 'bronze',
   onViewChange,
   problems,
   activeProblem,
@@ -58,26 +58,15 @@ export default function Header({
   return (
     <header className="top-header">
       <div className="header-left">
-        <div className="brand-mark" title="USACO Competitive Programming Arena">
+        <div className="brand-mark" title="USACO Bronze Hub & Practice Arena">
           <span className="brand-logo">U</span>
-          <span className="brand-name-text">USACO Arena</span>
+          <span className="brand-name-text">USACO Bronze</span>
         </div>
 
         <span className="header-divider" />
 
         {onViewChange && (
           <div className="view-switcher" role="tablist" aria-label="Workspace mode">
-            <button
-              id="nav-arena-btn"
-              type="button"
-              role="tab"
-              aria-selected={activeView === 'arena'}
-              className={`view-switch-btn ${activeView === 'arena' ? 'active' : ''}`}
-              onClick={() => onViewChange('arena')}
-            >
-              <Code2 size={14} />
-              <span>Arena</span>
-            </button>
             <button
               id="nav-bronze-btn"
               type="button"
@@ -88,6 +77,17 @@ export default function Header({
             >
               <GraduationCap size={14} />
               <span>Bronze Hub</span>
+            </button>
+            <button
+              id="nav-arena-btn"
+              type="button"
+              role="tab"
+              aria-selected={activeView === 'arena'}
+              className={`view-switch-btn ${activeView === 'arena' ? 'active' : ''}`}
+              onClick={() => onViewChange('arena')}
+            >
+              <Code2 size={14} />
+              <span>Arena</span>
             </button>
           </div>
         )}

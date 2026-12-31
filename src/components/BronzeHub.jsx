@@ -5,23 +5,27 @@ import {
   ArrowRight,
   Award,
   BookOpen,
+  Bug,
   Calendar,
   Check,
   CheckCircle2,
   Circle,
   Code2,
+  Compass,
   Copy,
   ExternalLink,
   Flame,
   Gauge,
   GraduationCap,
   Layers,
+  Lightbulb,
   Play,
   RotateCcw,
   ShieldAlert,
   Sparkles,
   Target,
   Trophy,
+  XCircle,
   Zap,
 } from 'lucide-react';
 import {
@@ -31,25 +35,44 @@ import {
   COMPLEXITY_BOUNDS,
   COMPLEXITY_PRESETS,
   CONTEST_INFO,
+  PYTHON_PLAYBOOK,
   SPRINT_CHECKLIST,
   SPRINT_PLAN,
+  STARTER_LADDER_IDS,
   getAllQuizQuestions,
 } from '../data/bronzeCurriculum.js';
 
-const HUB_STORAGE_KEY = 'usaco-arena:v1:bronzeHub';
+const HUB_STORAGE_KEY = 'usaco-arena:v2:bronzeHub';
 
 const DEFAULT_STATE = {
   reviewedModules: {},
   quizAnswers: {},
   mockHistory: [],
   checklist: {},
-  lastModuleId: 'time-comp',
+  sprintDone: {},
+  flashcardsGotIt: {},
+  lastModuleId: 'start-here',
 };
 
 function loadHubState() {
   try {
     const raw = localStorage.getItem(HUB_STORAGE_KEY);
-    if (!raw) return DEFAULT_STATE;
+    if (!raw) {
+      // Carry over v1 progress gently if present
+      const v1 = localStorage.getItem('usaco-arena:v1:bronzeHub');
+      if (v1) {
+        const parsedV1 = JSON.parse(v1);
+        return {
+          ...DEFAULT_STATE,
+          reviewedModules: parsedV1?.reviewedModules || {},
+          quizAnswers: parsedV1?.quizAnswers || {},
+          mockHistory: Array.isArray(parsedV1?.mockHistory) ? parsedV1.mockHistory.slice(0, 8) : [],
+          checklist: parsedV1?.checklist || {},
+          lastModuleId: 'start-here',
+        };
+      }
+      return DEFAULT_STATE;
+    }
     const parsed = JSON.parse(raw);
     return {
       ...DEFAULT_STATE,
@@ -58,6 +81,8 @@ function loadHubState() {
       quizAnswers: parsed?.quizAnswers || {},
       mockHistory: Array.isArray(parsed?.mockHistory) ? parsed.mockHistory.slice(0, 8) : [],
       checklist: parsed?.checklist || {},
+      sprintDone: parsed?.sprintDone || {},
+      flashcardsGotIt: parsed?.flashcardsGotIt || {},
     };
   } catch {
     return DEFAULT_STATE;
@@ -70,6 +95,28 @@ function saveHubState(state) {
   } catch {
     // ignore storage quota errors
   }
+}
+
+// Safely renders inline `code`, **bold**, and *italic* without raw markdown characters
+function renderRichText(text) {
+  if (!text || typeof text !== 'string') return text;
+  const tokens = text.split(/(`[^`]+`|\*\*[^*]+\*\*|\*[^*\n]+\*)/g);
+  return tokens.map((tok, i) => {
+    if (tok.startsWith('`') && tok.endsWith('`') && tok.length > 2) {
+      return (
+        <code key={i} className="bh-inline-code">
+          {tok.slice(1, -1)}
+        </code>
+      );
+    }
+    if (tok.startsWith('**') && tok.endsWith('**') && tok.length > 4) {
+      return <strong key={i}>{tok.slice(2, -2)}</strong>;
+    }
+    if (tok.startsWith('*') && tok.endsWith('*') && tok.length > 2) {
+      return <em key={i}>{tok.slice(1, -1)}</em>;
+    }
+    return tok;
+  });
 }
 
 function formatOps(val) {
@@ -98,17 +145,27 @@ function formatCompactN(n) {
   return Math.round(n).toLocaleString();
 }
 
-function evaluateComplexity(ops, lang) {
-  // Conservative real-contest thresholds accounting for I/O and constant factors
-  const limits = {
-    cpp: { safe: 1e8, warn: 3e8, note: 'C++17 (2s limit) safely handles ~10⁸ simple ops; watch heavy containers or endl flushing.' },
-    java: { safe: 1.2e8, warn: 4e8, note: 'Java (4s limit) safely handles ~10⁸ simple ops with BufferedReader & primitive arrays.' },
-    python: { safe: 2e7, warn: 6e7, note: 'Python 3 (4s limit) has higher loop overhead — stay near ≤ 2×10⁷ ops and use fast I/O!' },
+// Calibrated strictly for Python 3.6.9 (4s per test case on USACO)
+function evaluatePythonComplexity(ops) {
+  if (ops <= 2e7) {
+    return {
+      verdict: 'AC Safe (Python 3)',
+      tone: 'ac',
+      note: 'Comfortably inside Python’s 4-second limit! Still use `sys.stdin.read().split()` for big inputs and avoid `x in list` inside loops.',
+    };
+  }
+  if (ops <= 6e7) {
+    return {
+      verdict: 'Borderline (Watch Constants)',
+      tone: 'tle',
+      note: 'Can pass if inner loop is super simple, OR hit `T` (TLE) if using heavy dicts/strings/slicing. Look for a cleaner O(N) / O(N log N) idea!',
+    };
+  }
+  return {
+    verdict: 'TLE Likely in Python',
+    tone: 'wa',
+    note: 'Too slow for Python 3.6.9’s 4s limit. Try sorting, `set`/`dict` lookup, prefix sums, or spotting a greedy/math shortcut!',
   };
-  const cfg = limits[lang] || limits.java;
-  if (ops <= cfg.safe) return { verdict: 'AC Safe', tone: 'ac', note: cfg.note };
-  if (ops <= cfg.warn) return { verdict: 'Borderline', tone: 'tle', note: `Close to the limit! ${cfg.note}` };
-  return { verdict: 'TLE Likely', tone: 'wa', note: `Too many operations for this language. Aim for a tighter algorithm or ${lang === 'python' ? 'try Java/C++' : 'prune the search space'}.` };
 }
 
 function shuffleArray(items) {
@@ -128,7 +185,7 @@ function getCountdownInfo() {
     return { badge: 'Window Live!', sub: 'Jan 8–11, 2027 First Contest' };
   }
   if (now > endWindow) {
-    return { badge: '2026–27 Season', sub: 'Check Playbook for next window' };
+    return { badge: '2026–27 Season', sub: 'See Jan 2027 Plan for next window' };
   }
   const diffDays = Math.max(1, Math.ceil((target - now) / (1000 * 60 * 60 * 24)));
   return { badge: `${diffDays} day${diffDays === 1 ? '' : 's'} left`, sub: 'First Contest · Jan 8–11, 2027' };
@@ -136,52 +193,38 @@ function getCountdownInfo() {
 
 const CHOICE_LETTERS = ['A', 'B', 'C', 'D'];
 
-function renderInlineCode(text) {
-  if (!text || typeof text !== 'string' || !text.includes('`')) return text;
-  const parts = text.split(/(`[^`]+`)/g);
-  return parts.map((part, i) => {
-    if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
-      return (
-        <code key={i} className="bh-inline-code">
-          {part.slice(1, -1)}
-        </code>
-      );
-    }
-    return part;
-  });
-}
-
 export default function BronzeHub({
   problems,
   solvedIds,
-  language,
-  onLanguageChange,
   onOpenProblem,
 }) {
   const [hubState, setHubState] = useState(() => loadHubState());
-  const [activeTab, setActiveTab] = useState('journey'); // journey | quiz | complexity | playbook
+  const [activeTab, setActiveTab] = useState('journey'); // journey | python | quiz | complexity | plan
   const [selectedModuleId, setSelectedModuleId] = useState(
-    () => (BRONZE_MODULES.some((m) => m.id === hubState.lastModuleId) ? hubState.lastModuleId : 'time-comp')
+    () => (BRONZE_MODULES.some((m) => m.id === hubState.lastModuleId) ? hubState.lastModuleId : 'start-here')
   );
   const [moduleSection, setModuleSection] = useState('concepts'); // concepts | pitfalls | quiz | practice
   const [roadmapFilter, setRoadmapFilter] = useState('all'); // all | high | todo
   const [copiedKey, setCopiedKey] = useState('');
 
-  // Complexity Lab state
+  // Python Playbook flashcard flips
+  const [flippedCards, setFlippedCards] = useState({});
+
+  // Complexity Lab state (Python 3 only)
   const [compN, setCompN] = useState(100000);
   const [compKey, setCompKey] = useState('onlogn');
-  const [compLang, setCompLang] = useState(language === 'cpp' || language === 'java' ? language : 'python');
+
+  // Score-to-700 interactive simulator (hidden tests out of 10 per problem)
+  const [simP1, setSimP1] = useState(10);
+  const [simP2, setSimP2] = useState(10);
+  const [simP3, setSimP3] = useState(2);
 
   // Mixed Quiz Arena state
-  const [mockQuiz, setMockQuiz] = useState(null); // { modeLabel, questions, index, answers, finished }
+  const [mockQuiz, setMockQuiz] = useState(null);
 
   useEffect(() => {
     saveHubState(hubState);
   }, [hubState]);
-
-  useEffect(() => {
-    setCompLang(language === 'cpp' || language === 'java' ? language : 'python');
-  }, [language]);
 
   const problemById = useMemo(() => {
     const map = new Map();
@@ -190,12 +233,7 @@ export default function BronzeHub({
   }, [problems]);
 
   const allQuestions = useMemo(() => getAllQuizQuestions(), []);
-
-  const bronzeProblems = useMemo(
-    () => problems.filter((p) => p.division === 'Bronze'),
-    [problems]
-  );
-
+  const bronzeProblems = useMemo(() => problems.filter((p) => p.division === 'Bronze'), [problems]);
   const solvedBronzeCount = useMemo(
     () => bronzeProblems.filter((p) => solvedIds[p.id]).length,
     [bronzeProblems, solvedIds]
@@ -212,10 +250,9 @@ export default function BronzeHub({
         if (rec.correct) correctQ += 1;
       }
     }
-    const masteredModules = BRONZE_MODULES.filter((m) => {
-      const ok = m.quiz.filter((q) => hubState.quizAnswers[q.id]?.correct).length;
-      return ok === m.quiz.length;
-    }).length;
+    const masteredModules = BRONZE_MODULES.filter((m) =>
+      m.quiz.every((q) => hubState.quizAnswers[q.id]?.correct)
+    ).length;
     const quizPct = allQuestions.length ? correctQ / allQuestions.length : 0;
     const revPct = BRONZE_MODULES.length ? reviewedCount / BRONZE_MODULES.length : 0;
     const solvePct = bronzeProblems.length ? solvedBronzeCount / bronzeProblems.length : 0;
@@ -224,14 +261,11 @@ export default function BronzeHub({
       readiness >= 85
         ? 'Contest Ready'
         : readiness >= 65
-          ? 'Silver-Promo Pace'
+          ? '700+ Silver-Promo Pace'
           : readiness >= 35
             ? 'Building Momentum'
-            : 'Getting Started';
-    const bestMock = hubState.mockHistory.reduce(
-      (best, item) => (item.pct > best ? item.pct : best),
-      0
-    );
+            : 'Day 1 — Great Start!';
+    const bestMock = hubState.mockHistory.reduce((b, it) => (it.pct > b ? it.pct : b), 0);
     return {
       reviewedCount,
       answeredQ,
@@ -242,11 +276,54 @@ export default function BronzeHub({
       tier,
       bestMock,
       checklistDone: SPRINT_CHECKLIST.filter((c) => hubState.checklist[c.id]).length,
+      sprintDaysDone: SPRINT_PLAN.filter((d) => hubState.sprintDone[d.day]).length,
+      flashcardsMastered: PYTHON_PLAYBOOK.bugFlashcards.filter((f) => hubState.flashcardsGotIt[f.id]).length,
     };
   }, [hubState, allQuestions, bronzeProblems.length, solvedBronzeCount]);
 
-  const countdown = useMemo(() => getCountdownInfo(), []);
+  // Program Director's dynamic "Next Recommended Step"
+  const tutorNextStep = useMemo(() => {
+    const nextUnfinishedMod = BRONZE_MODULES.find((m) => {
+      const okAll = m.quiz.every((q) => hubState.quizAnswers[q.id]?.correct);
+      return !hubState.reviewedModules[m.id] || !okAll;
+    });
+    const nextStarter = STARTER_LADDER_IDS.find((s) => !solvedIds[s.id]);
+    if (stats.reviewedCount === 0 && stats.answeredQ === 0) {
+      return {
+        label: 'Start Lesson 1: USACO 101 & Python I/O (~15 min)',
+        detail: 'Zero prior contest experience needed — learn 700/1000 scoring & stdin in 5 minutes.',
+        cta: 'Start Lesson 1',
+        action: () => selectModule('start-here', 'concepts'),
+      };
+    }
+    if (nextStarter && stats.reviewedCount >= 1) {
+      const p = problemById.get(nextStarter.id);
+      if (p) {
+        return {
+          label: `Starter #${nextStarter.step}: ${p.title} (${nextStarter.tag})`,
+          detail: nextStarter.why,
+          cta: 'Solve in Python',
+          action: () => onOpenProblem(p.id),
+        };
+      }
+    }
+    if (nextUnfinishedMod) {
+      return {
+        label: `Continue Lesson ${nextUnfinishedMod.order}: ${nextUnfinishedMod.title}`,
+        detail: `~${nextUnfinishedMod.estimatedMinutes} min · ${nextUnfinishedMod.frequency}`,
+        cta: 'Open Lesson',
+        action: () => selectModule(nextUnfinishedMod.id, 'concepts'),
+      };
+    }
+    return {
+      label: 'Dress Rehearsal: Full Bronze Readiness Exam (12 Qs)',
+      detail: 'Test yourself across every topic and aim for 700+/1000.',
+      cta: 'Start Exam',
+      action: () => startMockQuiz('full'),
+    };
+  }, [hubState, stats, solvedIds, problemById]);
 
+  const countdown = useMemo(() => getCountdownInfo(), []);
   const currentModIdx = BRONZE_MODULES.findIndex((m) => m.id === selectedModuleId);
   const currentModule = BRONZE_MODULES[currentModIdx >= 0 ? currentModIdx : 0];
   const prevModule = currentModIdx > 0 ? BRONZE_MODULES[currentModIdx - 1] : null;
@@ -262,59 +339,18 @@ export default function BronzeHub({
     setHubState((prev) => ({ ...prev, lastModuleId: moduleId }));
   };
 
-  const handleContinueJourney = () => {
-    const nextTodo = BRONZE_MODULES.find((m) => {
-      const allCorrect = m.quiz.every((q) => hubState.quizAnswers[q.id]?.correct);
-      return !hubState.reviewedModules[m.id] || !allCorrect;
-    });
-    selectModule(nextTodo ? nextTodo.id : 'bronze-conclusion', 'concepts');
-  };
-
   const toggleReviewed = (moduleId) => {
     setHubState((prev) => ({
       ...prev,
-      reviewedModules: {
-        ...prev.reviewedModules,
-        [moduleId]: !prev.reviewedModules[moduleId],
-      },
+      reviewedModules: { ...prev.reviewedModules, [moduleId]: !prev.reviewedModules[moduleId] },
     }));
   };
 
-  const handleModuleQuizAnswer = (q, choiceIndex) => {
-    const correct = choiceIndex === q.answerIndex;
+  const toggleSprintDay = (day) => {
     setHubState((prev) => ({
       ...prev,
-      quizAnswers: {
-        ...prev.quizAnswers,
-        [q.id]: {
-          selectedIndex: choiceIndex,
-          correct,
-          updatedAt: Date.now(),
-        },
-      },
+      sprintDone: { ...prev.sprintDone, [day]: !prev.sprintDone[day] },
     }));
-  };
-
-  const handleRetryModuleQuiz = (mod, onlyMissed = false) => {
-    setHubState((prev) => {
-      const next = { ...prev.quizAnswers };
-      for (const q of mod.quiz) {
-        if (!onlyMissed || !next[q.id]?.correct) {
-          delete next[q.id];
-        }
-      }
-      return { ...prev, quizAnswers: next };
-    });
-  };
-
-  const handleCopySnippet = async (text, key) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopiedKey(key);
-      setTimeout(() => setCopiedKey((k) => (k === key ? '' : k)), 1600);
-    } catch {
-      // ignore clipboard errors
-    }
   };
 
   const toggleChecklist = (id) => {
@@ -324,56 +360,95 @@ export default function BronzeHub({
     }));
   };
 
+  const toggleFlashcardGotIt = (id, e) => {
+    e.stopPropagation();
+    setHubState((prev) => ({
+      ...prev,
+      flashcardsGotIt: { ...prev.flashcardsGotIt, [id]: !prev.flashcardsGotIt[id] },
+    }));
+  };
+
+  const handleModuleQuizAnswer = (q, choiceIndex) => {
+    const correct = choiceIndex === q.answerIndex;
+    setHubState((prev) => ({
+      ...prev,
+      quizAnswers: {
+        ...prev.quizAnswers,
+        [q.id]: { selectedIndex: choiceIndex, correct, updatedAt: Date.now() },
+      },
+    }));
+  };
+
+  const handleRetryModuleQuiz = (mod, onlyMissed = false) => {
+    setHubState((prev) => {
+      const next = { ...prev.quizAnswers };
+      for (const q of mod.quiz) {
+        if (!onlyMissed || !next[q.id]?.correct) delete next[q.id];
+      }
+      return { ...prev, quizAnswers: next };
+    });
+  };
+
+  const handleCopy = async (text, key) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedKey(key);
+      setTimeout(() => setCopiedKey((k) => (k === key ? '' : k)), 1600);
+    } catch {
+      // ignore clipboard errors
+    }
+  };
+
   const startMockQuiz = (mode) => {
     let pool = [];
     let modeLabel = 'Full Bronze Readiness';
-    let count = 10;
 
-    if (mode === 'full') {
-      modeLabel = 'Full Bronze Readiness';
-      // Pick up to 1 per module first, shuffled
-      const firstPick = shuffleArray(BRONZE_MODULES).map(
-        (m) => m.quiz[Math.floor(Math.random() * m.quiz.length)]
-      );
-      pool = firstPick.slice(0, 10).map((q) => {
-        const mod = BRONZE_MODULES.find((m) => m.quiz.some((mq) => mq.id === q.id));
-        return { ...q, moduleId: mod.id, moduleTitle: mod.shortTitle, frequency: mod.frequency };
-      });
+    if (mode === 'diagnostic') {
+      modeLabel = 'Beginner Diagnostic';
+      const diagModIds = ['start-here', 'time-comp', 'intro-ds', 'simulation', 'intro-complete', 'intro-greedy', 'ad-hoc', 'bronze-conclusion'];
+      pool = diagModIds
+        .map((mid) => {
+          const mod = BRONZE_MODULES.find((m) => m.id === mid);
+          if (!mod) return null;
+          const q = mod.quiz[0];
+          return { ...q, moduleId: mod.id, moduleTitle: mod.shortTitle, frequency: mod.frequency };
+        })
+        .filter(Boolean);
+    } else if (mode === 'full') {
+      modeLabel = 'Full Bronze Readiness Exam';
+      pool = shuffleArray(BRONZE_MODULES)
+        .slice(0, 12)
+        .map((m) => {
+          const q = m.quiz[Math.floor(Math.random() * m.quiz.length)];
+          return { ...q, moduleId: m.id, moduleTitle: m.shortTitle, frequency: m.frequency };
+        });
     } else if (mode === 'high') {
       modeLabel = 'High-Yield Sprint';
-      count = 8;
       pool = shuffleArray(
-        allQuestions.filter((q) => q.frequency === 'Very Frequent' || q.frequency === 'Somewhat Frequent')
-      ).slice(0, count);
+        allQuestions.filter((q) =>
+          q.frequency === 'Start First' ||
+          q.frequency === 'Very Frequent' ||
+          q.frequency === 'Somewhat Frequent'
+        )
+      ).slice(0, 10);
+    } else if (mode === 'trap') {
+      modeLabel = 'Python Traps & Debugging';
+      pool = shuffleArray(allQuestions.filter((q) => q.difficulty === 'Trap')).slice(0, 10);
     } else if (mode === 'weak') {
       modeLabel = 'Weak Spots & Remaining';
-      count = 10;
       const weak = allQuestions.filter((q) => !hubState.quizAnswers[q.id]?.correct);
       const source = weak.length > 0 ? weak : allQuestions;
-      pool = shuffleArray(source).slice(0, Math.min(count, source.length));
-    } else if (mode === 'trap') {
-      modeLabel = 'Traps & Bug Hunt';
-      count = 8;
-      pool = shuffleArray(allQuestions.filter((q) => q.difficulty === 'Trap')).slice(0, count);
+      pool = shuffleArray(source).slice(0, Math.min(10, source.length));
     }
 
-    setMockQuiz({
-      mode,
-      modeLabel,
-      questions: pool,
-      index: 0,
-      answers: {},
-      finished: false,
-    });
+    setMockQuiz({ mode, modeLabel, questions: pool, index: 0, answers: {}, finished: false });
     setActiveTab('quiz');
   };
 
   const answerMockQuestion = (q, choiceIndex) => {
     if (!mockQuiz || mockQuiz.answers[q.id] !== undefined) return;
-    const nextAnswers = { ...mockQuiz.answers, [q.id]: choiceIndex };
     const correct = choiceIndex === q.answerIndex;
-    setMockQuiz((prev) => (prev ? { ...prev, answers: nextAnswers } : prev));
-    // Also sync mastery into global quizAnswers
+    setMockQuiz((prev) => (prev ? { ...prev, answers: { ...prev.answers, [q.id]: choiceIndex } } : prev));
     setHubState((prev) => ({
       ...prev,
       quizAnswers: {
@@ -389,9 +464,7 @@ export default function BronzeHub({
       setMockQuiz((prev) => ({ ...prev, index: prev.index + 1 }));
       return;
     }
-    const score = mockQuiz.questions.filter(
-      (q) => mockQuiz.answers[q.id] === q.answerIndex
-    ).length;
+    const score = mockQuiz.questions.filter((q) => mockQuiz.answers[q.id] === q.answerIndex).length;
     const total = mockQuiz.questions.length;
     const pct = total > 0 ? Math.round((score / total) * 100) : 0;
     setMockQuiz((prev) => ({ ...prev, finished: true }));
@@ -411,13 +484,18 @@ export default function BronzeHub({
     }));
   };
 
-  // Complexity Lab computed values
+  // Complexity Lab values (Python 3 realistic memory: ~36 bytes per int in a Python list)
   const selectedBound = COMPLEXITY_BOUNDS.find((b) => b.key === compKey) || COMPLEXITY_BOUNDS[3];
   const estimatedOps = selectedBound.calc(compN);
-  const compVerdict = evaluateComplexity(estimatedOps, compLang);
-  const int1DBytes = compN <= 1e9 ? compN * 4 : Infinity;
-  const long1DBytes = compN <= 1e9 ? compN * 8 : Infinity;
-  const int2DBytes = compN <= 50000 ? compN * compN * 4 : Infinity;
+  const compVerdict = evaluatePythonComplexity(estimatedOps);
+  const pyListBytes = compN <= 1e9 ? compN * 36 : Infinity;
+  const pyBoolListBytes = compN <= 1e9 ? compN * 8 : Infinity;
+  const pyGridBytes = compN <= 50000 ? compN * compN * 36 : Infinity;
+  const sliderVal = Math.max(0, Math.min(18, Math.log10(Math.max(1, compN))));
+
+  // Score-to-700 simulator
+  const simTotal = Math.round(((simP1 + simP2 + simP3) / 30) * 1000);
+  const simPass = simTotal >= 700;
 
   const moduleQuizStats = useMemo(() => {
     const answered = currentModule.quiz.filter((q) => hubState.quizAnswers[q.id] !== undefined).length;
@@ -425,18 +503,10 @@ export default function BronzeHub({
     return { answered, correct, total: currentModule.quiz.length };
   }, [currentModule, hubState.quizAnswers]);
 
-  const moduleCodeLang = ['java', 'python', 'cpp'].includes(language) ? language : 'java';
-  const currentSnippet = currentModule.codePatterns[moduleCodeLang];
-
   const moduleProblems = useMemo(
-    () =>
-      currentModule.arenaProblemIds
-        .map((id) => problemById.get(id))
-        .filter(Boolean),
+    () => currentModule.arenaProblemIds.map((id) => problemById.get(id)).filter(Boolean),
     [currentModule, problemById]
   );
-
-  const sliderVal = Math.max(0, Math.min(18, Math.log10(Math.max(1, compN))));
 
   return (
     <div className="bronze-hub-scroll">
@@ -455,46 +525,58 @@ export default function BronzeHub({
               </span>
             </div>
 
-            <h1 className="bh-hero-title">USACO Bronze Interactive Hub</h1>
+            <h1 className="bh-hero-title">Your Path to USACO Bronze in Jan 2027</h1>
             <p className="bh-hero-sub">
-              All 13 official USACO Guide Bronze modules, interactive Java / Python / C++ patterns,{' '}
-              <strong>{stats.totalQ} concept &amp; trap quizzes</strong>, a live Big-O lab, and direct links to all{' '}
-              <strong>{problems.length} Arena practice problems</strong> — built to clear the{' '}
-              <strong>700/1000</strong> Silver promotion bar.
+              Starting from zero? You’re in the right place! Everything here uses{' '}
+              <strong>Python 3.6.9 only</strong> (matching USACO’s exact judge):{' '}
+              <strong>14 beginner-friendly lessons</strong>, a <strong>6-step Starter Ladder</strong>,{' '}
+              <strong>{stats.totalQ} Python quizzes</strong>, interactive bug flashcards, and an{' '}
+              <strong>8-day sprint</strong> aimed straight at <strong>700/1000 → Silver</strong>.
             </p>
+
+            {/* Tutor's Recommended Next Step */}
+            <div className="bh-next-step-box">
+              <div className="bh-ns-main">
+                <div className="bh-ns-eyebrow">
+                  <Compass size={13} /> Tutor’s Recommended Next Step
+                </div>
+                <div className="bh-ns-title">{tutorNextStep.label}</div>
+                <div className="bh-ns-detail">{renderRichText(tutorNextStep.detail)}</div>
+              </div>
+              <button
+                type="button"
+                className="bh-btn-primary"
+                onClick={tutorNextStep.action}
+              >
+                <Play size={14} />
+                {tutorNextStep.cta}
+              </button>
+            </div>
 
             <div className="bh-hero-actions">
               <button
                 type="button"
-                className="bh-btn-primary"
-                onClick={handleContinueJourney}
-              >
-                <Play size={14} />
-                Continue Journey
-              </button>
-              <button
-                type="button"
-                className="bh-btn-secondary"
-                onClick={() => startMockQuiz('full')}
+                className="bh-btn-secondary compact"
+                onClick={() => startMockQuiz('diagnostic')}
               >
                 <Zap size={14} />
-                Take 10-Q Readiness Quiz
+                3-Min Diagnostic Quiz (8 Qs)
               </button>
               <button
                 type="button"
-                className="bh-btn-ghost"
-                onClick={() => setActiveTab('complexity')}
+                className="bh-btn-ghost compact"
+                onClick={() => setActiveTab('python')}
               >
-                <Gauge size={14} />
-                Complexity Lab
+                <Code2 size={14} />
+                Python Cheat Sheet
               </button>
               <button
                 type="button"
-                className="bh-btn-ghost"
-                onClick={() => setActiveTab('playbook')}
+                className="bh-btn-ghost compact"
+                onClick={() => setActiveTab('plan')}
               >
                 <Calendar size={14} />
-                Contest Playbook
+                8-Day Jan 2027 Plan
               </button>
             </div>
           </div>
@@ -508,17 +590,14 @@ export default function BronzeHub({
               <div className="bh-readiness-score">{stats.readiness}%</div>
             </div>
             <div className="bh-progress-track">
-              <div
-                className="bh-progress-fill"
-                style={{ width: `${stats.readiness}%` }}
-              />
+              <div className="bh-progress-fill" style={{ width: `${stats.readiness}%` }} />
             </div>
             <div className="bh-stats-grid">
               <div className="bh-stat-tile">
                 <span className="bh-stat-val">
                   {stats.masteredModules}/{BRONZE_MODULES.length}
                 </span>
-                <span className="bh-stat-lbl">Modules Mastered</span>
+                <span className="bh-stat-lbl">Lessons Mastered</span>
               </div>
               <div className="bh-stat-tile">
                 <span className="bh-stat-val">
@@ -534,9 +613,9 @@ export default function BronzeHub({
               </div>
               <div className="bh-stat-tile">
                 <span className="bh-stat-val">
-                  {hubState.mockHistory.length > 0 ? `${stats.bestMock}%` : '—'}
+                  {stats.sprintDaysDone}/{SPRINT_PLAN.length}
                 </span>
-                <span className="bh-stat-lbl">Best Mock</span>
+                <span className="bh-stat-lbl">Sprint Days Done</span>
               </div>
             </div>
           </aside>
@@ -545,10 +624,11 @@ export default function BronzeHub({
         {/* Sub-navigation Tabs */}
         <nav className="bh-tabs" role="tablist" aria-label="Bronze Hub sections">
           {[
-            { id: 'journey', label: 'Learning Journey', icon: BookOpen, badge: `${stats.reviewedCount}/${BRONZE_MODULES.length}` },
+            { id: 'journey', label: 'Start & Learn', icon: BookOpen, badge: `${stats.reviewedCount}/${BRONZE_MODULES.length}` },
+            { id: 'python', label: 'Python Playbook', icon: Code2, badge: `${stats.flashcardsMastered}/${PYTHON_PLAYBOOK.bugFlashcards.length}` },
             { id: 'quiz', label: 'Quiz Arena', icon: Trophy, badge: `${stats.totalQ} Qs` },
-            { id: 'complexity', label: 'Complexity Lab', icon: Gauge, badge: 'Tool' },
-            { id: 'playbook', label: 'Contest Playbook', icon: Calendar, badge: `${stats.checklistDone}/${SPRINT_CHECKLIST.length}` },
+            { id: 'complexity', label: 'Big-O Lab', icon: Gauge, badge: 'Python 3' },
+            { id: 'plan', label: 'Jan 2027 Plan', icon: Calendar, badge: `${stats.checklistDone}/${SPRINT_CHECKLIST.length}` },
           ].map(({ id, label, icon: Icon, badge }) => (
             <button
               key={id}
@@ -565,16 +645,15 @@ export default function BronzeHub({
           ))}
         </nav>
 
-        {/* ========================= TAB 1: LEARNING JOURNEY ========================= */}
+        {/* ========================= TAB 1: START & LEARN ========================= */}
         {activeTab === 'journey' && (
           <div className="bh-journey-grid">
-            {/* Left Roadmap Sidebar */}
             <aside className="bh-roadmap">
               <div className="bh-roadmap-header">
-                <span className="bh-roadmap-title">Bronze Roadmap</span>
+                <span className="bh-roadmap-title">Bronze Roadmap (Python 3)</span>
                 <div className="bh-filter-pills">
                   {[
-                    { key: 'all', label: 'All' },
+                    { key: 'all', label: 'All 14' },
                     { key: 'high', label: 'High-Yield' },
                     { key: 'todo', label: 'To Do' },
                   ].map((f) => (
@@ -595,7 +674,11 @@ export default function BronzeHub({
                   const mods = BRONZE_MODULES.filter((m) => {
                     if (m.phaseId !== phase.id) return false;
                     if (roadmapFilter === 'high') {
-                      return m.frequencyTone === 'high' || m.frequencyTone === 'medium';
+                      return (
+                        m.frequencyTone === 'high' ||
+                        m.frequencyTone === 'medium' ||
+                        m.frequencyTone === 'capstone'
+                      );
                     }
                     if (roadmapFilter === 'todo') {
                       const mastered = m.quiz.every((q) => hubState.quizAnswers[q.id]?.correct);
@@ -656,13 +739,12 @@ export default function BronzeHub({
               </div>
             </aside>
 
-            {/* Right Module Reader */}
             <article className="bh-module-card">
               <div className="bh-module-head">
                 <div>
                   <div className="bh-mod-meta-row">
                     <span className="bh-phase-crumb">
-                      Module {currentModule.order} of {BRONZE_MODULES.length}
+                      Lesson {currentModule.order} of {BRONZE_MODULES.length}
                     </span>
                     <span className={`bh-freq-tag freq-${currentModule.frequencyTone}`}>
                       {currentModule.frequency}
@@ -670,7 +752,7 @@ export default function BronzeHub({
                     <span className="bh-mod-time">~{currentModule.estimatedMinutes} min</span>
                   </div>
                   <h2 className="bh-mod-title">{currentModule.title}</h2>
-                  <p className="bh-mod-summary">{currentModule.summary}</p>
+                  <p className="bh-mod-summary">{renderRichText(currentModule.summary)}</p>
                 </div>
 
                 <div className="bh-mod-head-actions">
@@ -681,13 +763,11 @@ export default function BronzeHub({
                   >
                     {hubState.reviewedModules[currentModule.id] ? (
                       <>
-                        <CheckCircle2 size={15} />
-                        Reviewed
+                        <CheckCircle2 size={15} /> Reviewed
                       </>
                     ) : (
                       <>
-                        <Circle size={15} />
-                        Mark Reviewed
+                        <Circle size={15} /> Mark Reviewed
                       </>
                     )}
                   </button>
@@ -702,17 +782,33 @@ export default function BronzeHub({
                 </div>
               </div>
 
-              <div className="bh-eastlake-tip">
-                <Sparkles size={16} className="bh-tip-icon" />
-                <div>
-                  <strong>Eastlake HS Coaching Tip:</strong> {renderInlineCode(currentModule.eastlakeTip)}
+              {/* Beginner Analogy + How to Spot It */}
+              <div className="bh-tutor-duo">
+                <div className="bh-analogy-box">
+                  <Lightbulb size={16} className="bh-tip-icon" />
+                  <div>
+                    <strong>Plain-English Analogy:</strong> {renderRichText(currentModule.analogy)}
+                  </div>
+                </div>
+                <div className="bh-spot-box">
+                  <Target size={16} className="bh-spot-icon" />
+                  <div>
+                    <strong>How to Spot It:</strong> {renderRichText(currentModule.spotCue)}
+                  </div>
                 </div>
               </div>
 
-              {/* Module inner sub-tabs */}
+              <div className="bh-eastlake-tip">
+                <Sparkles size={16} className="bh-tip-icon" />
+                <div>
+                  <strong>Tutor Note:</strong> {renderRichText(currentModule.tutorTip)}
+                </div>
+              </div>
+
+              {/* Module sub-tabs */}
               <div className="bh-mod-subtabs">
                 {[
-                  { key: 'concepts', label: 'Concepts & Patterns', icon: Layers },
+                  { key: 'concepts', label: 'Concepts & Python', icon: Layers },
                   { key: 'pitfalls', label: `Pitfalls (${currentModule.pitfalls.length})`, icon: AlertTriangle },
                   {
                     key: 'quiz',
@@ -734,66 +830,96 @@ export default function BronzeHub({
                 ))}
               </div>
 
-              {/* Sub-tab: Concepts & Patterns */}
+              {/* Sub-tab: Concepts & Python */}
               {moduleSection === 'concepts' && (
                 <div className="bh-mod-section">
                   <div className="bh-concepts-grid">
                     {currentModule.keyConcepts.map((c, idx) => (
                       <div key={idx} className="bh-concept-card">
                         <div className="bh-concept-index">0{idx + 1}</div>
-                        <h3 className="bh-concept-title">{c.title}</h3>
-                        <p className="bh-concept-body">{renderInlineCode(c.detail)}</p>
+                        <h3 className="bh-concept-title">{renderRichText(c.title)}</h3>
+                        <p className="bh-concept-body">{renderRichText(c.detail)}</p>
                         {c.formula && <code className="bh-concept-formula">{c.formula}</code>}
                       </div>
                     ))}
                   </div>
 
+                  {/* Single Clean Python 3.6.9 Pattern */}
                   <div className="bh-code-block-card">
                     <div className="bh-code-bar">
-                      <span className="bh-code-label">{currentSnippet.label}</span>
-                      <div className="bh-code-controls">
-                        <div className="bh-lang-switch" role="group" aria-label="Pattern language">
-                          {[
-                            { key: 'java', label: 'Java' },
-                            { key: 'python', label: 'Python' },
-                            { key: 'cpp', label: 'C++' },
-                          ].map((l) => (
-                            <button
-                              key={l.key}
-                              type="button"
-                              className={`bh-lang-btn ${moduleCodeLang === l.key ? 'active' : ''}`}
-                              onClick={() => onLanguageChange && onLanguageChange(l.key)}
-                            >
-                              {l.label}
-                            </button>
-                          ))}
-                        </div>
-                        <button
-                          type="button"
-                          className="bh-copy-btn"
-                          onClick={() =>
-                            handleCopySnippet(currentSnippet.code, `${currentModule.id}:${moduleCodeLang}`)
-                          }
-                        >
-                          {copiedKey === `${currentModule.id}:${moduleCodeLang}` ? (
-                            <>
-                              <Check size={13} /> Copied
-                            </>
-                          ) : (
-                            <>
-                              <Copy size={13} /> Copy
-                            </>
-                          )}
-                        </button>
+                      <div>
+                        <span className="bh-code-label">
+                          {currentModule.pythonPattern.label}
+                        </span>
+                        <span className="bh-py-pill">Python 3.6.9</span>
                       </div>
+                      <button
+                        type="button"
+                        className="bh-copy-btn"
+                        onClick={() =>
+                          handleCopy(currentModule.pythonPattern.code, `mod:${currentModule.id}`)
+                        }
+                      >
+                        {copiedKey === `mod:${currentModule.id}` ? (
+                          <>
+                            <Check size={13} /> Copied
+                          </>
+                        ) : (
+                          <>
+                            <Copy size={13} /> Copy
+                          </>
+                        )}
+                      </button>
+                    </div>
+                    <div className="bh-code-when">
+                      <strong>When to use:</strong> {renderRichText(currentModule.pythonPattern.when)}
                     </div>
                     <pre className="bh-code-pre">
-                      <code>{currentSnippet.code}</code>
+                      <code>{currentModule.pythonPattern.code}</code>
                     </pre>
                   </div>
 
+                  {/* On Lesson 1 (Start Here), surface the 6-Step Starter Ladder immediately! */}
+                  {currentModule.id === 'start-here' && (
+                    <div className="bh-starter-wrap">
+                      <h3 className="bh-section-h3">
+                        Your First 6 Starter Problems (Ordered Easiest → Bronze Ready)
+                      </h3>
+                      <div className="bh-practice-grid">
+                        {STARTER_LADDER_IDS.map((s) => {
+                          const prob = problemById.get(s.id);
+                          if (!prob) return null;
+                          const solved = Boolean(solvedIds[prob.id]);
+                          return (
+                            <div key={s.id} className={`bh-prob-card ${solved ? 'solved' : ''}`}>
+                              <div className="bh-prob-top">
+                                <span className="bh-prob-order">Step {s.step}</span>
+                                <span className="bh-modern-chip">{s.tag}</span>
+                                {solved && (
+                                  <span className="bh-solved-mini">
+                                    <CheckCircle2 size={13} /> Solved
+                                  </span>
+                                )}
+                              </div>
+                              <h4 className="bh-prob-title">{prob.title}</h4>
+                              <p className="bh-prob-meta">{renderRichText(s.why)}</p>
+                              <button
+                                type="button"
+                                className="bh-btn-primary compact"
+                                onClick={() => onOpenProblem(prob.id)}
+                              >
+                                {solved ? 'Review in Python' : 'Solve in Python'}
+                                <ArrowRight size={13} />
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
                   <div className="bh-inline-cta">
-                    <span>Ready to check your understanding?</span>
+                    <span>Check that you’ve got this lesson locked down:</span>
                     <button
                       type="button"
                       className="bh-btn-primary compact"
@@ -816,22 +942,22 @@ export default function BronzeHub({
                           <AlertTriangle size={17} />
                         </div>
                         <div>
-                          <h3 className="bh-pitfall-title">{p.title}</h3>
+                          <h3 className="bh-pitfall-title">{renderRichText(p.title)}</h3>
                           <p className="bh-pitfall-fix">
-                            <strong>Fix:</strong> {renderInlineCode(p.fix)}
+                            <strong>Fix:</strong> {renderRichText(p.fix)}
                           </p>
                         </div>
                       </div>
                     ))}
                   </div>
                   <div className="bh-inline-cta">
-                    <span>Now spot these traps in action:</span>
+                    <span>Now spot these Python traps in the quiz:</span>
                     <button
                       type="button"
                       className="bh-btn-primary compact"
                       onClick={() => setModuleSection('quiz')}
                     >
-                      Jump to Module Quiz <ArrowRight size={14} />
+                      Jump to Quiz <ArrowRight size={14} />
                     </button>
                   </div>
                 </div>
@@ -876,8 +1002,8 @@ export default function BronzeHub({
                     <div className="bh-mastery-banner">
                       <Award size={18} />
                       <span>
-                        <strong>Module Mastered!</strong> You nailed every concept check in{' '}
-                        {currentModule.shortTitle}. Jump to Arena Practice or advance to the next module.
+                        <strong>Lesson Mastered!</strong> You got every check right in{' '}
+                        {currentModule.shortTitle}. Try the Python practice problems next!
                       </span>
                     </div>
                   )}
@@ -899,7 +1025,7 @@ export default function BronzeHub({
                               </span>
                             )}
                           </div>
-                          <p className="bh-q-text">{renderInlineCode(q.question)}</p>
+                          <p className="bh-q-text">{renderRichText(q.question)}</p>
                           {q.code && (
                             <pre className="bh-q-code">
                               <code>{q.code}</code>
@@ -921,7 +1047,7 @@ export default function BronzeHub({
                                   onClick={() => handleModuleQuizAnswer(q, cIdx)}
                                 >
                                   <span className="bh-choice-letter">{CHOICE_LETTERS[cIdx]}</span>
-                                  <span className="bh-choice-text">{renderInlineCode(choice)}</span>
+                                  <span className="bh-choice-text">{renderRichText(choice)}</span>
                                 </button>
                               );
                             })}
@@ -929,7 +1055,7 @@ export default function BronzeHub({
                           {answered && (
                             <div className={`bh-explain-box ${rec.correct ? 'ok' : 'bad'}`}>
                               <strong>{rec.correct ? 'Why it works:' : 'Explanation:'}</strong>{' '}
-                              {renderInlineCode(q.explanation)}
+                              {renderRichText(q.explanation)}
                             </div>
                           )}
                         </div>
@@ -939,11 +1065,11 @@ export default function BronzeHub({
                 </div>
               )}
 
-              {/* Sub-tab: Arena Practice */}
+              {/* Sub-tab: Practice */}
               {moduleSection === 'practice' && (
                 <div className="bh-mod-section">
                   <div className="bh-practice-grid">
-                    {moduleProblems.map((prob) => {
+                    {moduleProblems.map((prob, idx) => {
                       const solved = Boolean(solvedIds[prob.id]);
                       return (
                         <div key={prob.id} className={`bh-prob-card ${solved ? 'solved' : ''}`}>
@@ -954,9 +1080,11 @@ export default function BronzeHub({
                             >
                               {prob.division}
                             </span>
-                            {prob.track === 'modern-bronze' && (
-                              <span className="bh-modern-chip">2024–26 Prep</span>
-                            )}
+                            {prob.track === 'modern-bronze' ? (
+                              <span className="bh-modern-chip">2024–26 Style</span>
+                            ) : idx === 0 && prob.division === 'Bronze' ? (
+                              <span className="bh-modern-chip">Start Here</span>
+                            ) : null}
                             {solved && (
                               <span className="bh-solved-mini">
                                 <CheckCircle2 size={13} /> Solved
@@ -972,7 +1100,7 @@ export default function BronzeHub({
                             className="bh-btn-primary compact"
                             onClick={() => onOpenProblem(prob.id)}
                           >
-                            {solved ? 'Review Solution in Arena' : 'Solve in Arena'}
+                            {solved ? 'Review Solution (Python)' : 'Solve in Python'}
                             <ArrowRight size={13} />
                           </button>
                         </div>
@@ -983,7 +1111,7 @@ export default function BronzeHub({
                   {currentModule.id === 'bronze-conclusion' && (
                     <div className="bh-bonus-bridge">
                       <h3 className="bh-bonus-title">
-                        Optional Prefix Sums &amp; Flood Fill Extras (All 61 Arena Problems)
+                        Optional Stretch: Prefix Sums &amp; Flood Fill (Covers All 61 Arena Problems)
                       </h3>
                       <div className="bh-practice-grid">
                         {BONUS_BRIDGE_PROBLEM_IDS.map(({ id, label }) => {
@@ -1010,7 +1138,7 @@ export default function BronzeHub({
                                 className="bh-btn-secondary compact"
                                 onClick={() => onOpenProblem(prob.id)}
                               >
-                                {solved ? 'Revisit in Arena' : 'Try Bridge Problem'}
+                                {solved ? 'Revisit in Python' : 'Try Stretch Problem'}
                                 <ArrowRight size={13} />
                               </button>
                             </div>
@@ -1022,7 +1150,6 @@ export default function BronzeHub({
                 </div>
               )}
 
-              {/* Footer Prev/Next */}
               <footer className="bh-module-footer">
                 <button
                   type="button"
@@ -1050,7 +1177,136 @@ export default function BronzeHub({
           </div>
         )}
 
-        {/* ========================= TAB 2: QUIZ ARENA ========================= */}
+        {/* ========================= TAB 2: PYTHON PLAYBOOK ========================= */}
+        {activeTab === 'python' && (
+          <div className="bh-playbook-stack">
+            <section className="bh-panel-card">
+              <div className="bh-lab-head">
+                <h2 className="bh-section-h2">
+                  <Code2 size={19} /> Python 3.6.9 Input / Output Recipes
+                </h2>
+                <p className="bh-muted">
+                  The #1 stumbling block for beginners is reading input! Memorize recipes 1–4 and you’re set for every Jan 2027 Bronze problem.
+                </p>
+              </div>
+              <div className="bh-recipe-grid">
+                {PYTHON_PLAYBOOK.ioRecipes.map((r, idx) => (
+                  <div key={idx} className="bh-recipe-card">
+                    <div className="bh-recipe-head">
+                      <div>
+                        <h3 className="bh-recipe-title">{r.title}</h3>
+                        <p className="bh-recipe-when">{renderRichText(r.when)}</p>
+                      </div>
+                      <button
+                        type="button"
+                        className="bh-copy-btn"
+                        onClick={() => handleCopy(r.code, `io:${idx}`)}
+                      >
+                        {copiedKey === `io:${idx}` ? <Check size={12} /> : <Copy size={12} />}
+                      </button>
+                    </div>
+                    <pre className="bh-code-pre compact">
+                      <code>{r.code}</code>
+                    </pre>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            <div className="bh-two-col">
+              <section className="bh-panel-card">
+                <h2 className="bh-section-h2">8 Essential Bronze One-Liners</h2>
+                <div className="bh-essentials-list">
+                  {PYTHON_PLAYBOOK.essentials.map((e, idx) => (
+                    <div key={idx} className="bh-essential-row">
+                      <span className="bh-ess-name">{e.name}</span>
+                      <code className="bh-ess-code">{e.code}</code>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              <section className="bh-panel-card">
+                <h2 className="bh-section-h2">Python 3.6.9 Judge Compatibility</h2>
+                <p className="bh-muted">
+                  USACO runs <strong>Python 3.6.9</strong> (not 3.11/3.12!). Watch out for the red rows below so you never hit a surprise <code>SyntaxError</code>.
+                </p>
+                <div className="bh-compat-list">
+                  {PYTHON_PLAYBOOK.compat369.map((item, idx) => (
+                    <div key={idx} className={`bh-compat-row ${item.ok ? 'ok' : 'bad'}`}>
+                      <span className="bh-compat-icon">
+                        {item.ok ? <CheckCircle2 size={15} /> : <XCircle size={15} />}
+                      </span>
+                      <div>
+                        <div className="bh-compat-feat">{renderRichText(item.feature)}</div>
+                        <div className="bh-compat-note">{renderRichText(item.note)}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            </div>
+
+            <section className="bh-panel-card">
+              <div className="bh-check-head">
+                <div>
+                  <h2 className="bh-section-h2">
+                    <Bug size={19} /> Interactive Bug-Spotter Flashcards ({stats.flashcardsMastered}/{PYTHON_PLAYBOOK.bugFlashcards.length})
+                  </h2>
+                  <p className="bh-muted" style={{ marginBottom: 0 }}>
+                    Click any card to flip it and check your answer before the contest catches you!
+                  </p>
+                </div>
+              </div>
+              <div className="bh-flashcards-grid">
+                {PYTHON_PLAYBOOK.bugFlashcards.map((fc) => {
+                  const flipped = Boolean(flippedCards[fc.id]);
+                  const gotIt = Boolean(hubState.flashcardsGotIt[fc.id]);
+                  return (
+                    <div
+                      key={fc.id}
+                      role="button"
+                      tabIndex={0}
+                      className={`bh-flashcard ${flipped ? 'flipped' : ''} ${gotIt ? 'mastered' : ''}`}
+                      onClick={() => setFlippedCards((prev) => ({ ...prev, [fc.id]: !prev[fc.id] }))}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setFlippedCards((prev) => ({ ...prev, [fc.id]: !prev[fc.id] }));
+                        }
+                      }}
+                    >
+                      <div className="bh-fc-top">
+                        <span className="bh-fc-tag">{flipped ? 'Answer & Fix' : 'Spot the Bug'}</span>
+                        <button
+                          type="button"
+                          className={`bh-fc-gotit ${gotIt ? 'active' : ''}`}
+                          onClick={(e) => toggleFlashcardGotIt(fc.id, e)}
+                        >
+                          {gotIt ? '✓ Got It' : 'Mark Got It'}
+                        </button>
+                      </div>
+                      {!flipped ? (
+                        fc.isProse ? (
+                          <p className="bh-fc-prompt">{renderRichText(fc.front)}</p>
+                        ) : (
+                          <pre className="bh-fc-code">
+                            <code>{fc.front}</code>
+                          </pre>
+                        )
+                      ) : (
+                        <p className="bh-fc-answer">{renderRichText(fc.back)}</p>
+                      )}
+                      <div className="bh-fc-hint">{flipped ? 'Click to see bug again' : 'Click to reveal answer →'}</div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          </div>
+        )}
+
+        {/* ========================= TAB 3: QUIZ ARENA ========================= */}
         {activeTab === 'quiz' && (
           <div className="bh-quiz-arena">
             {!mockQuiz ? (
@@ -1058,32 +1314,39 @@ export default function BronzeHub({
                 <div className="bh-mode-grid">
                   {[
                     {
+                      key: 'diagnostic',
+                      icon: Compass,
+                      title: 'Beginner Diagnostic (Start Here)',
+                      desc: '8 quick questions across the core topics to pinpoint exactly which lessons to focus on first.',
+                      tag: '8 Qs · 3 min',
+                    },
+                    {
                       key: 'full',
                       icon: Trophy,
                       title: 'Full Bronze Readiness Exam',
-                      desc: '10 balanced questions sampled across all 4 phases. Target 7/10+ (700/1000 Silver Promo Pace!).',
-                      tag: '10 Qs · Balanced',
+                      desc: '12 balanced questions sampled across the full curriculum. Target 700/1000+ (Silver Promo Pace!).',
+                      tag: '12 Qs · Balanced',
                     },
                     {
                       key: 'high',
                       icon: Flame,
                       title: 'High-Yield Sprint',
-                      desc: 'Drill only the Very Frequent & Somewhat Frequent topics: Complete Search, Greedy, Ad Hoc, Simulation, Sets/Maps.',
-                      tag: '8 Qs · Highest ROI',
-                    },
-                    {
-                      key: 'weak',
-                      icon: Target,
-                      title: 'Weak Spots & Unmastered',
-                      desc: 'Automatically prioritizes questions you missed or haven’t answered yet to close gaps fast.',
-                      tag: 'Up to 10 Qs · Adaptive',
+                      desc: 'Focus only on the most frequent topics: Start Here, Complete Search, Greedy, Ad Hoc, Simulation & Dicts.',
+                      tag: '10 Qs · Highest ROI',
                     },
                     {
                       key: 'trap',
                       icon: ShieldAlert,
-                      title: 'Traps & Bug Hunt',
-                      desc: 'Spot classic Bronze bugs: 32-bit overflow, Arrays.sort(int[]), negative modulo, sqrt truncation & strict <.',
-                      tag: '8 Qs · Debugging',
+                      title: 'Python Traps & Bug Hunt',
+                      desc: 'Master the exact mistakes that cost points: `3.6.9`, `[[0]*m]*n`, `//` vs `/`, `list.sort()`, and `RecursionError`.',
+                      tag: '10 Qs · Python 3',
+                    },
+                    {
+                      key: 'weak',
+                      icon: Target,
+                      title: 'Weak Spots & Remaining',
+                      desc: 'Adaptive drill that targets unanswered or previously missed questions so nothing slips through.',
+                      tag: 'Up to 10 Qs · Adaptive',
                     },
                   ].map(({ key, icon: Icon, title, desc, tag }) => (
                     <div key={key} className="bh-mode-card">
@@ -1094,7 +1357,7 @@ export default function BronzeHub({
                         <span className="bh-tab-chip">{tag}</span>
                       </div>
                       <h3 className="bh-mode-title">{title}</h3>
-                      <p className="bh-mode-desc">{desc}</p>
+                      <p className="bh-mode-desc">{renderRichText(desc)}</p>
                       <button
                         type="button"
                         className="bh-btn-primary compact"
@@ -1108,15 +1371,13 @@ export default function BronzeHub({
 
                 {hubState.mockHistory.length > 0 && (
                   <section className="bh-panel-card">
-                    <h3 className="bh-section-h3">Recent Readiness Attempts</h3>
+                    <h3 className="bh-section-h3">Recent Quiz Attempts</h3>
                     <div className="bh-history-list">
                       {hubState.mockHistory.map((h) => (
                         <div key={h.id} className="bh-history-row">
                           <span className="bh-h-mode">{h.modeLabel}</span>
                           <span className="bh-h-date">{h.date}</span>
-                          <span
-                            className={`bh-h-score ${h.pct >= 70 ? 'ok' : 'warn'}`}
-                          >
+                          <span className={`bh-h-score ${h.pct >= 70 ? 'ok' : 'warn'}`}>
                             {h.score}/{h.total} ({Math.round((h.score / h.total) * 1000)}/1000)
                           </span>
                         </div>
@@ -1160,7 +1421,7 @@ export default function BronzeHub({
                           {q.difficulty}
                         </span>
                       </div>
-                      <p className="bh-q-text lg">{renderInlineCode(q.question)}</p>
+                      <p className="bh-q-text lg">{renderRichText(q.question)}</p>
                       {q.code && (
                         <pre className="bh-q-code">
                           <code>{q.code}</code>
@@ -1182,14 +1443,14 @@ export default function BronzeHub({
                               onClick={() => answerMockQuestion(q, cIdx)}
                             >
                               <span className="bh-choice-letter">{CHOICE_LETTERS[cIdx]}</span>
-                              <span className="bh-choice-text">{renderInlineCode(choice)}</span>
+                              <span className="bh-choice-text">{renderRichText(choice)}</span>
                             </button>
                           );
                         })}
                       </div>
                       {answered && (
                         <div className={`bh-explain-box ${correct ? 'ok' : 'bad'}`}>
-                          <strong>{correct ? 'Correct!' : 'Not quite —'}</strong> {renderInlineCode(q.explanation)}
+                          <strong>{correct ? 'Correct!' : 'Not quite —'}</strong> {renderRichText(q.explanation)}
                         </div>
                       )}
                       <div className="bh-mock-next-row">
@@ -1221,7 +1482,7 @@ export default function BronzeHub({
                     ? '1000/1000 · Instant In-Contest Promotion!'
                     : scaled >= 700
                       ? `${scaled}/1000 · Silver Promotion Pace!`
-                      : `${scaled}/1000 · Review missed modules to cross 700!`;
+                      : `${scaled}/1000 · Review the missed lessons below to cross 700!`;
                 return (
                   <div className="bh-mock-summary">
                     <div className={`bh-summary-banner ${scaled >= 700 ? 'ok' : 'warn'}`}>
@@ -1261,10 +1522,11 @@ export default function BronzeHub({
                             </span>
                             <div className="bh-review-main">
                               <div className="bh-review-q">
-                                <strong>Q{idx + 1}.</strong> {renderInlineCode(q.question)}
+                                <strong>Q{idx + 1}.</strong> {renderRichText(q.question)}
                               </div>
                               <div className="bh-review-exp">
-                                <strong>Answer:</strong> {renderInlineCode(q.choices[q.answerIndex])} — {renderInlineCode(q.explanation)}
+                                <strong>Answer:</strong> {renderRichText(q.choices[q.answerIndex])} —{' '}
+                                {renderRichText(q.explanation)}
                               </div>
                             </div>
                             <button
@@ -1285,17 +1547,15 @@ export default function BronzeHub({
           </div>
         )}
 
-        {/* ========================= TAB 3: COMPLEXITY LAB ========================= */}
+        {/* ========================= TAB 4: BIG-O LAB (PYTHON ONLY) ========================= */}
         {activeTab === 'complexity' && (
           <div className="bh-lab-grid">
             <section className="bh-panel-card">
               <div className="bh-lab-head">
-                <div>
-                  <h2 className="bh-section-h2">Big-O Constraint Checker</h2>
-                  <p className="bh-muted">
-                    Test whether your idea passes USACO’s real time limits (2s C++ · 4s Java &amp; Python) and 256 MB memory cap.
-                  </p>
-                </div>
+                <h2 className="bh-section-h2">Python 3.6.9 Big-O Checker</h2>
+                <p className="bh-muted">
+                  Calibrated specifically for USACO’s <strong>Python 3.6.9 (4-second limit, 256 MB memory)</strong>.
+                </p>
               </div>
 
               <div className="bh-control-block">
@@ -1327,7 +1587,7 @@ export default function BronzeHub({
               </div>
 
               <div className="bh-control-block">
-                <label className="bh-control-label">Candidate Complexity</label>
+                <label className="bh-control-label">Your Algorithm’s Time Complexity</label>
                 <div className="bh-comp-buttons">
                   {COMPLEXITY_BOUNDS.map((b) => (
                     <button
@@ -1342,44 +1602,24 @@ export default function BronzeHub({
                 </div>
               </div>
 
-              <div className="bh-control-block">
-                <label className="bh-control-label">Language (USACO Limits)</label>
-                <div className="bh-lang-switch lg">
-                  {[
-                    { key: 'java', label: 'Java · 4s' },
-                    { key: 'python', label: 'Python 3 · 4s' },
-                    { key: 'cpp', label: 'C++17 · 2s' },
-                  ].map((l) => (
-                    <button
-                      key={l.key}
-                      type="button"
-                      className={`bh-lang-btn ${compLang === l.key ? 'active' : ''}`}
-                      onClick={() => setCompLang(l.key)}
-                    >
-                      {l.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
               <div className={`bh-verdict-box tone-${compVerdict.tone}`}>
                 <div className="bh-verdict-top">
                   <span className="bh-verdict-badge">{compVerdict.verdict}</span>
                   <span className="bh-verdict-ops">{formatOps(estimatedOps)}</span>
                 </div>
                 <p className="bh-verdict-note">
-                  <strong>{selectedBound.label}</strong> ({selectedBound.desc}) at N ={' '}
-                  {formatCompactN(compN)}. {compVerdict.note}
+                  <strong>{selectedBound.label}</strong> ({renderRichText(selectedBound.desc)}) at N ={' '}
+                  {formatCompactN(compN)}. {renderRichText(compVerdict.note)}
                 </p>
               </div>
 
               <div className="bh-mem-grid">
                 {[
-                  { label: 'int[N] (4 bytes)', bytes: int1DBytes },
-                  { label: 'long[N] (8 bytes)', bytes: long1DBytes },
-                  { label: 'int[N][N] (2D grid)', bytes: int2DBytes },
+                  { label: 'list of N ints (~36B/ea)', bytes: pyListBytes },
+                  { label: '[False] * N (~8B/ea)', bytes: pyBoolListBytes },
+                  { label: 'N × N int grid', bytes: pyGridBytes },
                 ].map((m) => {
-                  const ok = Number.isFinite(m.bytes) && m.bytes <= 200 * 1024 * 1024;
+                  const ok = Number.isFinite(m.bytes) && m.bytes <= 180 * 1024 * 1024;
                   const mle = !Number.isFinite(m.bytes) || m.bytes > 256 * 1024 * 1024;
                   return (
                     <div key={m.label} className={`bh-mem-tile ${mle ? 'bad' : ok ? 'ok' : 'warn'}`}>
@@ -1397,9 +1637,9 @@ export default function BronzeHub({
             </section>
 
             <section className="bh-panel-card">
-              <h2 className="bh-section-h2">USACO Guide Bounds Table</h2>
+              <h2 className="bh-section-h2">Python Bronze Bounds Table</h2>
               <p className="bh-muted">
-                Rows highlighted in green are typically safe at N = {formatCompactN(compN)} (~10⁸ ops/s rule of thumb).
+                Green rows are safe in Python 3.6.9 at N = {formatCompactN(compN)} (~2×10⁷ simple ops budget).
               </p>
               <div className="bh-bounds-table">
                 <div className="bh-bounds-row head">
@@ -1408,7 +1648,7 @@ export default function BronzeHub({
                   <span>Typical Bronze Pattern</span>
                 </div>
                 {COMPLEXITY_BOUNDS.map((b) => {
-                  const fits = evaluateComplexity(b.calc(compN), compLang).tone === 'ac';
+                  const fits = evaluatePythonComplexity(b.calc(compN)).tone === 'ac';
                   return (
                     <button
                       key={b.key}
@@ -1418,7 +1658,7 @@ export default function BronzeHub({
                     >
                       <span className="mono">{b.maxN >= 1e18 ? '≤ 10¹⁸' : `≤ ${formatCompactN(b.maxN)}`}</span>
                       <span className="mono strong">{b.label}</span>
-                      <span>{b.desc}</span>
+                      <span>{renderRichText(b.desc)}</span>
                     </button>
                   );
                 })}
@@ -1427,14 +1667,135 @@ export default function BronzeHub({
           </div>
         )}
 
-        {/* ========================= TAB 4: CONTEST PLAYBOOK ========================= */}
-        {activeTab === 'playbook' && (
+        {/* ========================= TAB 5: JAN 2027 PLAN ========================= */}
+        {activeTab === 'plan' && (
           <div className="bh-playbook-stack">
+            {/* Score-to-700 Strategy Simulator */}
+            <section className="bh-panel-card">
+              <div className="bh-sim-head">
+                <div>
+                  <h2 className="bh-section-h2">
+                    <Trophy size={19} /> Interactive “How to Hit 700/1000” Strategy Calculator
+                  </h2>
+                  <p className="bh-muted" style={{ marginBottom: 0 }}>
+                    Good news for beginners: you don’t need a perfect 1000! Drag the sliders to see how partial credit adds up to Silver promotion.
+                  </p>
+                </div>
+                <div className={`bh-sim-score-pill ${simPass ? 'ok' : 'warn'}`}>
+                  <span className="mono strong">{simTotal} / 1000</span>
+                  <span>{simTotal === 1000 ? 'Instant Promo!' : simPass ? 'Promoted to Silver!' : 'Need 700+'}</span>
+                </div>
+              </div>
+
+              <div className="bh-sim-bar-wrap">
+                <div className="bh-sim-bar">
+                  <div className={`bh-sim-fill ${simPass ? 'ok' : ''}`} style={{ width: `${simTotal / 10}%` }} />
+                  <div className="bh-sim-marker" style={{ left: '70%' }}>
+                    <span>700 Cutoff</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="bh-sim-sliders">
+                {[
+                  { label: 'Problem 1 (Easiest)', val: simP1, set: setSimP1 },
+                  { label: 'Problem 2 (Medium)', val: simP2, set: setSimP2 },
+                  { label: 'Problem 3 (Hardest)', val: simP3, set: setSimP3 },
+                ].map((s) => (
+                  <label key={s.label} className="bh-sim-slider-card">
+                    <div className="bh-sim-lbl-row">
+                      <span>{s.label}</span>
+                      <strong className="mono">
+                        {s.val}/10 tests ({Math.round((s.val / 10) * 333)} pts)
+                      </strong>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={10}
+                      value={s.val}
+                      onChange={(e) => s.set(Number(e.target.value))}
+                      className="bh-slider"
+                    />
+                  </label>
+                ))}
+              </div>
+            </section>
+
+            {/* 8-Day Tutor Sprint Plan */}
+            <section className="bh-panel-card">
+              <div className="bh-check-head">
+                <div>
+                  <h2 className="bh-section-h2">
+                    8-Day Sprint to Jan 8–11, 2027 ({stats.sprintDaysDone}/{SPRINT_PLAN.length} days checked)
+                  </h2>
+                  <p className="bh-muted" style={{ marginBottom: 0 }}>
+                    Realistic 75–120 min/day pace designed for a beginner. Click a day’s checkbox when finished!
+                  </p>
+                </div>
+              </div>
+              <div className="bh-sprint-grid">
+                {SPRINT_PLAN.map((d) => {
+                  const done = Boolean(hubState.sprintDone[d.day]);
+                  return (
+                    <div key={d.day} className={`bh-sprint-card ${done ? 'done' : ''}`}>
+                      <div className="bh-sprint-top">
+                        <span className="bh-sprint-day">
+                          {d.day} · {d.time}
+                        </span>
+                        <button
+                          type="button"
+                          className={`bh-day-check ${done ? 'checked' : ''}`}
+                          onClick={() => toggleSprintDay(d.day)}
+                          aria-label={`Mark ${d.day} complete`}
+                        >
+                          {done ? <Check size={12} /> : null}
+                        </button>
+                      </div>
+                      <h3 className="bh-sprint-focus">{d.focus}</h3>
+                      <p className="bh-sprint-goal">{renderRichText(d.goal)}</p>
+                      <div className="bh-sprint-links">
+                        {d.moduleIds.map((mid) => {
+                          const mod = BRONZE_MODULES.find((m) => m.id === mid);
+                          if (!mod) return null;
+                          return (
+                            <button
+                              key={mid}
+                              type="button"
+                              className="bh-mini-pill active"
+                              onClick={() => selectModule(mid, 'concepts')}
+                            >
+                              {mod.shortTitle}
+                            </button>
+                          );
+                        })}
+                        {d.problemIds.map((pid) => {
+                          const p = problemById.get(pid);
+                          if (!p) return null;
+                          const solved = Boolean(solvedIds[pid]);
+                          return (
+                            <button
+                              key={pid}
+                              type="button"
+                              className={`bh-mini-pill ${solved ? 'solved' : ''}`}
+                              onClick={() => onOpenProblem(pid)}
+                            >
+                              {solved ? '✓ ' : ''}#{p.order} {p.title}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+
             {/* Schedule + Cutoffs */}
             <div className="bh-two-col">
               <section className="bh-panel-card">
                 <h2 className="bh-section-h2">Official {CONTEST_INFO.season} Schedule</h2>
-                <p className="bh-muted">{CONTEST_INFO.formatSummary} · 256 MB memory limit.</p>
+                <p className="bh-muted">{CONTEST_INFO.formatSummary} · {CONTEST_INFO.timeLimitNote}.</p>
                 <div className="bh-schedule-list">
                   {CONTEST_INFO.schedule.map((s) => (
                     <div key={s.name} className={`bh-sched-row ${s.status === 'next' ? 'next' : ''}`}>
@@ -1456,18 +1817,15 @@ export default function BronzeHub({
 
               <section className="bh-panel-card">
                 <h2 className="bh-section-h2">Recent Bronze → Silver Cutoffs</h2>
-                <p className="bh-muted">
-                  A perfect 1000/1000 gives instant in-contest promotion with a fresh clock for Silver in the same weekend!
-                </p>
                 <div className="bh-cutoffs">
                   {CONTEST_INFO.recentCutoffs.map((c) => (
                     <div key={c.contest} className="bh-cutoff-row">
-                      <span className="bh-cutoff-name">{c.contest}</span>
+                      <span className="bh-cutoff-name">
+                        {c.contest}
+                        <small className="bh-cutoff-sub">{c.participants}</small>
+                      </span>
                       <div className="bh-cutoff-bar">
-                        <div
-                          className="bh-cutoff-fill"
-                          style={{ width: `${(c.cutoff / c.total) * 100}%` }}
-                        />
+                        <div className="bh-cutoff-fill" style={{ width: `${(c.cutoff / c.total) * 100}%` }} />
                       </div>
                       <span className="bh-cutoff-val mono">
                         {c.cutoff}/{c.total}
@@ -1475,67 +1833,34 @@ export default function BronzeHub({
                     </div>
                   ))}
                 </div>
-                <div className="bh-io-reminder">
-                  <strong>I/O Rule Reminder:</strong> Pre-Dec 2020 problems use file I/O (<code>cow.in</code> / <code>cow.out</code>).{' '}
-                  <strong>All Dec 2020+ contests use stdin / stdout</strong> — always include a trailing newline!
-                </div>
+                <div className="bh-io-reminder">{CONTEST_INFO.pythonStatsNote}</div>
+                <div className="bh-io-reminder muted">{CONTEST_INFO.trainingPagesNote}</div>
               </section>
             </div>
 
-            {/* 8-Day Sprint Plan */}
-            <section className="bh-panel-card">
-              <h2 className="bh-section-h2">8-Day Pre-Contest Sprint Plan (Dec 31 → Jan 7)</h2>
-              <p className="bh-muted">
-                Click any module or problem below to jump straight into it before the Jan 8–11 First Contest.
-              </p>
-              <div className="bh-sprint-grid">
-                {SPRINT_PLAN.map((d) => (
-                  <div key={d.day} className="bh-sprint-card">
-                    <div className="bh-sprint-day">{d.day}</div>
-                    <h3 className="bh-sprint-focus">{d.focus}</h3>
-                    <p className="bh-sprint-goal">{d.goal}</p>
-                    <div className="bh-sprint-links">
-                      {d.moduleIds.map((mid) => {
-                        const mod = BRONZE_MODULES.find((m) => m.id === mid);
-                        if (!mod) return null;
-                        return (
-                          <button
-                            key={mid}
-                            type="button"
-                            className="bh-mini-pill active"
-                            onClick={() => selectModule(mid, 'concepts')}
-                          >
-                            {mod.shortTitle}
-                          </button>
-                        );
-                      })}
-                      {d.problemIds.map((pid) => {
-                        const p = problemById.get(pid);
-                        if (!p) return null;
-                        const solved = Boolean(solvedIds[pid]);
-                        return (
-                          <button
-                            key={pid}
-                            type="button"
-                            className={`bh-mini-pill ${solved ? 'solved' : ''}`}
-                            onClick={() => onOpenProblem(pid)}
-                          >
-                            {solved ? '✓ ' : ''}#{p.order} {p.title}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            {/* Interactive Checklist + Grading Codes */}
+            {/* Official Debugging Checklist + Pre-Contest Checklist */}
             <div className="bh-two-col">
+              <section className="bh-panel-card">
+                <h2 className="bh-section-h2">
+                  <Bug size={18} /> When Your Code Fails (Debug Playbook)
+                </h2>
+                <div className="bh-debug-list">
+                  {CONTEST_INFO.debugChecklist.map((d) => (
+                    <div key={d.id} className="bh-debug-row">
+                      <span className={`bh-dbg-tag tag-${d.code.toLowerCase()}`}>{d.code}</span>
+                      <div>
+                        <strong>{d.title}</strong>
+                        <p>{renderRichText(d.tip)}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
               <section className="bh-panel-card">
                 <div className="bh-check-head">
                   <h2 className="bh-section-h2">
-                    Contest Readiness Checklist ({stats.checklistDone}/{SPRINT_CHECKLIST.length})
+                    Pre-Contest Checklist ({stats.checklistDone}/{SPRINT_CHECKLIST.length})
                   </h2>
                   {stats.checklistDone > 0 && (
                     <button
@@ -1557,64 +1882,36 @@ export default function BronzeHub({
                         className={`bh-check-row ${checked ? 'checked' : ''}`}
                         onClick={() => toggleChecklist(item.id)}
                       >
-                        <span className="bh-check-box">
-                          {checked ? <Check size={13} /> : null}
-                        </span>
+                        <span className="bh-check-box">{checked ? <Check size={13} /> : null}</span>
                         <span className="bh-check-text">
                           <span className="bh-check-group">{item.group}</span>
-                          {item.text}
+                          <span>{renderRichText(item.text)}</span>
                         </span>
                       </button>
                     );
                   })}
                 </div>
               </section>
-
-              <section className="bh-panel-card">
-                <h2 className="bh-section-h2">USACO Grading Codes</h2>
-                <div className="bh-grades-grid">
-                  {CONTEST_INFO.gradingCodes.map((g) => (
-                    <div key={g.code} className={`bh-grade-card tone-${g.tone}`}>
-                      <span className="bh-grade-symbol mono">{g.code}</span>
-                      <div>
-                        <strong>{g.label}</strong>
-                        <p>{g.desc}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </section>
             </div>
 
-            {/* Language Showdown */}
+            {/* Grading Codes + Integrity + Verified Links */}
             <section className="bh-panel-card">
-              <h2 className="bh-section-h2">Choosing Your Language (Eastlake HS Context)</h2>
-              <div className="bh-lang-cards">
-                {CONTEST_INFO.languageGuide.map((l) => (
-                  <div
-                    key={l.key}
-                    className={`bh-lang-card ${l.key === 'java' ? 'featured' : ''}`}
-                  >
-                    <div className="bh-lang-card-head">
-                      <strong>{l.name}</strong>
-                      <span className="bh-tab-chip">{l.limit}</span>
+              <h2 className="bh-section-h2">USACO Grading Codes</h2>
+              <div className="bh-grades-grid three">
+                {CONTEST_INFO.gradingCodes.map((g) => (
+                  <div key={g.code} className={`bh-grade-card tone-${g.tone}`}>
+                    <span className="bh-grade-symbol mono">{g.code}</span>
+                    <div>
+                      <strong>{g.label}</strong>
+                      <p>{g.desc}</p>
                     </div>
-                    <div className="bh-lang-fit">{l.eastlakeFit}</div>
-                    <p className="bh-lang-share">{l.share}</p>
-                    <p className="bh-lang-text">
-                      <strong>Strengths:</strong> {l.pros}
-                    </p>
-                    <p className="bh-lang-text">
-                      <strong>Watch-outs:</strong> {l.watchOuts}
-                    </p>
                   </div>
                 ))}
               </div>
             </section>
 
-            {/* Integrity & Official Links */}
             <div className="bh-two-col">
-              <section className="bh-panel-card bh-integrity-card">
+              <section className="bh-panel-card">
                 <h2 className="bh-section-h2">
                   <ShieldAlert size={18} /> Academic Integrity Rules
                 </h2>

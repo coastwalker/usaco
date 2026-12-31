@@ -33,8 +33,8 @@ export default function App() {
   const [theme, setTheme] = useState(() => readJson('theme:v2', 'dark'));
   const [fontSize, setFontSize] = useState(() => readJson('fontSize', 14));
   const [activeView, setActiveView] = useState(() => {
-    const saved = readJson('activeView', 'arena');
-    return saved === 'bronze' ? 'bronze' : 'arena';
+    const saved = readJson('activeView:v2', 'bronze');
+    return saved === 'arena' ? 'arena' : 'bronze';
   });
   const [problems, setProblems] = useState([]);
   const [activeProblemId, setActiveProblemId] = useState(() =>
@@ -80,7 +80,7 @@ export default function App() {
   }, [fontSize]);
 
   useEffect(() => {
-    writeJson('activeView', activeView);
+    writeJson('activeView:v2', activeView);
   }, [activeView]);
 
   useEffect(() => {
@@ -322,6 +322,7 @@ export default function App() {
   };
 
   const handleOpenProblem = useCallback((id) => {
+    setLanguage('python');
     setActiveProblemId(id);
     setActiveView('arena');
   }, []);
@@ -371,8 +372,6 @@ export default function App() {
         <BronzeHub
           problems={problems}
           solvedIds={solvedIds}
-          language={language}
-          onLanguageChange={setLanguage}
           onOpenProblem={handleOpenProblem}
         />
       ) : (
